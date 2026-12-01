@@ -124,7 +124,7 @@ export const THEMES: Record<string, Theme> = {
     frame: '38;2;0;143;17',
     reply: '38;2;120;255;180',
     tool: '38;2;0;110;40',
-    spinner: '38;2;200;255;0',
+    spinner: '38;2;0;200;90',
     command: '38;2;70;120;80',
     history: '38;2;0;143;17',
     hover: '38;2;215;255;220',

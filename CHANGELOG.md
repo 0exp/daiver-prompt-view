@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.62.1] - 2026-12-01
+
+### Changed
+
+- In the `matrix` theme the frame around the spinner line is mid green instead of lime, which read as yellow.
+
 ## [1.62.0] - 2026-12-01
 
 ### Added
