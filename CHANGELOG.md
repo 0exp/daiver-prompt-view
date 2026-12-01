@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.64.0] - 2026-12-01
+
+### Added
+
+- A fourth color theme, `pink`: every line and frame in bright, saturated pinks on a dark ground (rose, blush, peach, orchid and lilac pink, told apart by brightness and a shift of hue), with raspberry for removed lines and git flags; pick it with the `theme` option or `/daiver-prompt-view:view:theme pink`.
+
 ## [1.63.0] - 2026-12-01
 
 ### Added
