@@ -292,12 +292,13 @@ Option `theme` (Color theme), default `default`.
 | Value | Colors |
 | --- | --- |
 | `default` (default) | white, gray, fuchsia (ctx), lavender (the context's size beside it), sky blue (lmt), purple (the Fable limit's brackets, in lmt and rst), light green (rst), Clawd orange, gray-green (pch), khaki (sha), violet (branch), coral (flags), light green (+added), coral (-removed), Clawd orange (the matrix rain, the frame around your prompts, in the chat and in the history pane, and the frame around the status line too), neon blue (the frame around Claude's replies, in the chat and in the history pane), dark violet (the frame around the tool calls, in the chat and in the history pane), yellow (the frame around the spinner, as the output style), gray (the frame around a command's output), Clawd orange (the prompt history pane's frame too), fuchsia (the history message's frame under the pointer, as the ctx bar), near black (the history pane's background), gray (the buttons), muted dark red (the buttons row's frame), lighter red (that frame under the pointer) |
+| `matrix` | the film's phosphor greens on black: bright green (ctx, Clawd, the matrix rain, the branch, +added, the effort, the frame around your prompts, a running agent), mint (lmt, the frame around Claude's replies, waiting), lime (the Fable limit's brackets, the output style, the frame around the spinner, monitors, a running tool), mid green (rst, run times, the buttons row's frame under the pointer), dark green (pch, the frame around the status line and the history pane's), deeper green (the frame around the tool calls, the buttons row's frame), olive (sha, pending), muted green (punctuation, the buttons, the frame around a command's output), green-white (the model, the directory, the history message's frame under the pointer), near black green (the history pane's background), red (-removed and the git flags, the one color that is not green) |
 
 | Usage | Result |
 | --- | --- |
-| `/daiver-prompt-view:view:theme default` | the status line and the agents line switch at once: `The status line now uses the default theme.` |
-| `/daiver-prompt-view:view:theme` | shows the current one: `Status line theme: default (one of default)` |
-| `/daiver-prompt-view:view:theme neon` | nothing changes: `Usage: /daiver-prompt-view:view:theme [default]` |
+| `/daiver-prompt-view:view:theme matrix` | the status line and the agents line switch at once: `The status line now uses the matrix theme.` |
+| `/daiver-prompt-view:view:theme` | shows the current one: `Status line theme: default (one of default, matrix)` |
+| `/daiver-prompt-view:view:theme neon` | nothing changes: `Usage: /daiver-prompt-view:view:theme [default|matrix]` |
 
 ## Options
 
@@ -321,7 +322,7 @@ Every option is in `/config`, or in `~/.claude/settings.json` under
 | `clodik` | Show Clawd | boolean | `true` | `true`, `false` | (none) |
 | `clodikAnimate` | Animate Clawd always | boolean | `false` | `true`, `false` | `clodik:animate` |
 | `clodikAnimation` | Clawd's animation | choice | `matrix` | `random`, `jump`, `spin`, `sway`, `blink`, `cheer`, `wave`, `stretch`, `hop`, `tap`, `shiver`, `pixels`, `matrix` | `clodik:animation` |
-| `theme` | Color theme | choice | `default` | `default` | `view:theme` |
+| `theme` | Color theme | choice | `default` | `default`, `matrix` | `view:theme` |
 | `statuslinePadding` | Status line padding | number | `-1` | whole numbers from `-2` to `20` | (none) |
 | `agentActivityLength` | Subagent's current work length | number | `40` | whole numbers from `0` to `200`; `0` hides it | (none) |
 

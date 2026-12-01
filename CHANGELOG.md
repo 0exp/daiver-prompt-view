@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.61.0] - 2026-12-01
+
+### Added
+
+- A second color theme, `matrix`: every line and frame in the film's phosphor greens on black, told apart by brightness, mint and lime, with red kept for removed lines and git flags; pick it with the `theme` option or `/daiver-prompt-view:view:theme matrix`.
+
 ## [1.60.1] - 2026-11-24
 
 ### Added
