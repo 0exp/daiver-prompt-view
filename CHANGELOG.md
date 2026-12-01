@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.64.2] - 2026-12-02
+
+### Changed
+
+- The `cyberpunk` theme is easier on the eyes: its brightest colors (neon red, cyan, yellow, hot pink, mint and the light text) are toned down, keeping the same look.
+
 ## [1.64.1] - 2026-12-01
 
 ### Changed
