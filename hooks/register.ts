@@ -11,6 +11,7 @@ import { ANIMATE, ANIMATION, registerClodik } from './features/clodik'
 import { registerCommand } from './features/command'
 import { registerDoctor } from './features/doctor'
 import { collectCommand, collectPrompt, HISTORY, HISTORY_MODE, registerHistory, startHistory } from './features/history'
+import { registerNotice } from './features/notice'
 import { registerPrompt } from './features/prompt'
 import { registerReply } from './features/reply'
 import { registerSpinner } from './features/spinner'
@@ -18,6 +19,7 @@ import { registerTool } from './features/tool'
 import { commandToast, registerToasts, TOASTS } from './features/toasts'
 import { registerStatusline, startStatusline, USAGE, VIEW, WEEK_RESET } from './features/statusline'
 import { registerView, THEME } from './features/view'
+import { registerWelcome } from './features/welcome'
 import { startFable } from './features/fable'
 
 export const register: Register = (on, options) => {
@@ -58,6 +60,8 @@ export const register: Register = (on, options) => {
   registerDoctor(on)
   registerAgents(on)
   registerClodik(on)
+  registerWelcome(on)
+  registerNotice(on)
   registerPrompt(on)
   registerReply(on)
   registerTool(on)

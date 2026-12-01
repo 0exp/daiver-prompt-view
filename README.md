@@ -130,6 +130,43 @@ into the Matrix's rain of glyphs and back. By default it plays the Matrix
 (the `clodikAnimation` option); with `random`, a new random animation starts
 every 8 seconds. A frame per refresh.
 
+## The welcome logo and the notice line
+
+The logo at the top of a session is drawn by the mod, line for line as Claude
+Code draws it, in the theme's `welcome` colors:
+
+```
+ ▐▛███▛█   Claude Code v2.1.333
+▝▜██████▀  Fable 5.2 with high effort · Claude Max
+ ▝▝   ▝▝   ~/Projects/demo
+```
+
+| Part | Theme color | `default` (Claude Code's own) | `matrix` |
+| --- | --- | --- | --- |
+| Clawd | `welcome.clawd` | Clawd orange | bright green |
+| his eyes, and what his body is painted over | `welcome.eyes` | black | near black green |
+| `Claude Code` | `welcome.title` | bold white | bold green-white |
+| the version | `welcome.version` | dim gray | muted green |
+| the model, its effort and the plan | `welcome.model` | dim gray | mid green |
+| the agent's name and the folder | `welcome.cwd` | dim gray | muted green |
+
+The model and the plan share a line while they fit and take a line each in a
+narrow terminal; a session run as an agent names it before the folder
+(`@reviewer · ~/Projects/demo`). A warning about your access, an expired trial
+and the Remote Control status stay Claude Code's own, on a dim line after the
+logo.
+
+The notice line under the logo (the model's source, a settings hint) is an
+element of its own, in the theme's `notice` colors: its words in `notice.text`,
+the slash command after them in `notice.command` (both dim gray in `default`;
+muted green and mid green in `matrix`):
+
+```
+Using Opus 5.5 (from settings) · /model
+```
+
+A theme switch redraws both at once.
+
 ## Your prompts, Claude's replies, tool calls, the spinner and command output
 
 All of these frames, and the status line's, follow the `borders` option
@@ -291,8 +328,8 @@ Option `theme` (Color theme), default `default`.
 
 | Value | Colors |
 | --- | --- |
-| `default` (default) | white, gray, fuchsia (ctx), lavender (the context's size beside it), sky blue (lmt), purple (the Fable limit's brackets, in lmt and rst), light green (rst), Clawd orange, gray-green (pch), khaki (sha), violet (branch), coral (flags), light green (+added), coral (-removed), Clawd orange (the matrix rain, the frame around your prompts, in the chat and in the history pane, and the frame around the status line too), neon blue (the frame around Claude's replies, in the chat and in the history pane), dark violet (the frame around the tool calls, in the chat and in the history pane), yellow (the frame around the spinner, as the output style), gray (the frame around a command's output), Clawd orange (the prompt history pane's frame too), fuchsia (the history message's frame under the pointer, as the ctx bar), near black (the history pane's background), gray (the buttons), muted dark red (the buttons row's frame), lighter red (that frame under the pointer) |
-| `matrix` | the film's phosphor greens on black: bright green (ctx, Clawd, the matrix rain, the branch, +added, the effort, the frame around your prompts, a running agent), mint (lmt, the frame around Claude's replies, waiting), lime (the Fable limit's brackets, the output style, the frame around the spinner, monitors, a running tool), mid green (rst, run times, the buttons row's frame under the pointer), dark green (pch, the frame around the status line and the history pane's), deeper green (the frame around the tool calls, the buttons row's frame), olive (sha, pending), muted green (punctuation, the buttons, the frame around a command's output), green-white (the model, the directory, the history message's frame under the pointer), near black green (the history pane's background), red (-removed and the git flags, the one color that is not green) |
+| `default` (default) | white, gray, fuchsia (ctx), lavender (the context's size beside it), sky blue (lmt), purple (the Fable limit's brackets, in lmt and rst), light green (rst), Clawd orange, gray-green (pch), khaki (sha), violet (branch), coral (flags), light green (+added), coral (-removed), Clawd orange (the matrix rain, the frame around your prompts, in the chat and in the history pane, and the frame around the status line too), neon blue (the frame around Claude's replies, in the chat and in the history pane), dark violet (the frame around the tool calls, in the chat and in the history pane), yellow (the frame around the spinner, as the output style), gray (the frame around a command's output), Clawd orange (the prompt history pane's frame too), fuchsia (the history message's frame under the pointer, as the ctx bar), near black (the history pane's background), gray (the buttons), muted dark red (the buttons row's frame), lighter red (that frame under the pointer); the welcome logo and the notice line as Claude Code colors them: Clawd orange on black eyes, bold white (`Claude Code`), dim gray (the version, the model, the folder, the notice) |
+| `matrix` | the film's phosphor greens on black: bright green (ctx, Clawd, in the status line and in the welcome logo, the matrix rain, the branch, +added, the effort, the frame around your prompts, a running agent), mint (lmt, the frame around Claude's replies, waiting), lime (the Fable limit's brackets, the output style, the frame around the spinner, monitors, a running tool), mid green (rst, run times, the buttons row's frame under the pointer, the welcome logo's model line, the notice's slash command), dark green (pch, the frame around the status line and the history pane's), deeper green (the frame around the tool calls, the buttons row's frame), olive (sha, pending), muted green (punctuation, the buttons, the frame around a command's output, the welcome logo's version and folder, the notice's words), green-white (the model, the directory, the history message's frame under the pointer, `Claude Code` in the welcome logo), near black green (the history pane's background, Clawd's eyes in the welcome logo), red (-removed and the git flags, the one color that is not green) |
 
 | Usage | Result |
 | --- | --- |
@@ -759,7 +796,7 @@ command's values, a `CHANGELOG.md` entry for every change) are in
 
 ```
 hooks/register.ts          the hooks module: options, the one session.start, typeahead
-hooks/features/            statusline, agents, clodik, view: a file per feature
+hooks/features/            statusline, agents, clodik, welcome, notice, view: a file per feature
 hooks/shared/              config, themes, commands, files, options
 commands/<feature>/*.md    the slash commands
 statusline/                the status line script (POSIX sh + jq + git)

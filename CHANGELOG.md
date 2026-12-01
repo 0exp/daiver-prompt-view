@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.62.0] - 2026-12-01
+
+### Added
+
+- The welcome logo at the top of a session (Clawd, `Claude Code` and the version, the model and the plan, the folder) follows the color theme: Claude Code's own colors in `default`, phosphor greens in `matrix`.
+- The notice line under the logo (`Using … · /model`) follows the theme too, its words and its slash command each in a color of their own.
+
 ## [1.61.0] - 2026-12-01
 
 ### Added

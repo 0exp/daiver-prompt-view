@@ -42,6 +42,20 @@ export type Theme = {
   state: Record<State, string>
   kind: { agents: string; sub: string; sh: string; mon: string }
   main: { idle: string; waiting: string; thinking: string; tool: string }
+  // the welcome logo at the top of a session, as Claude Code draws it by default
+  welcome: {
+    clawd: string // Clawd's body
+    eyes: string // what shows through his eyes, painted under the body's glyphs
+    title: string // `Claude Code`
+    version: string // the version after it
+    model: string // the model, its effort and the plan
+    cwd: string // the agent's name and the working folder
+  }
+  // the notice line under the logo (`Using … · /model`)
+  notice: {
+    text: string // the notice's own words
+    command: string // the slash command after them
+  }
 }
 
 export const THEMES: Record<string, Theme> = {
@@ -81,6 +95,10 @@ export const THEMES: Record<string, Theme> = {
     state: { pending: '38;2;212;201;106', running: '38;2;144;238;144', waiting: '38;2;135;206;235', idle: '38;2;170;170;170' },
     kind: { agents: '38;2;152;251;152', sub: '38;2;135;206;250', sh: '38;2;175;238;238', mon: '38;2;255;160;160' },
     main: { idle: '38;2;255;255;255', waiting: '38;2;135;206;235', thinking: '38;2;255;0;255', tool: '38;2;239;100;124' },
+    // Claude Code's own, from its dark theme: Clawd's orange on black eyes, the
+    // title in bold white text, every other line in its dim gray
+    welcome: { clawd: '38;2;215;119;87', eyes: '38;2;0;0;0', title: '1;38;2;255;255;255', version: '38;2;153;153;153', model: '38;2;153;153;153', cwd: '38;2;153;153;153' },
+    notice: { text: '38;2;153;153;153', command: '38;2;153;153;153' },
   },
   // the film's phosphor green on black: the roles differ by brightness and by
   // a shift of hue (mint, lime), red is kept for git's removed lines and flags
@@ -120,6 +138,8 @@ export const THEMES: Record<string, Theme> = {
     state: { pending: '38;2;170;220;90', running: '38;2;0;255;65', waiting: '38;2;120;255;180', idle: '38;2;90;140;100' },
     kind: { agents: '38;2;0;255;65', sub: '38;2;120;255;180', sh: '38;2;0;200;140', mon: '38;2;200;255;0' },
     main: { idle: '38;2;215;255;220', waiting: '38;2;120;255;180', thinking: '38;2;0;255;65', tool: '38;2;200;255;0' },
+    welcome: { clawd: '38;2;0;255;65', eyes: '38;2;0;12;4', title: '1;38;2;215;255;220', version: '38;2;70;120;80', model: '38;2;0;200;90', cwd: '38;2;70;120;80' },
+    notice: { text: '38;2;70;120;80', command: '38;2;0;200;90' },
   },
 }
 
@@ -133,6 +153,9 @@ export const hexOf = (params: string) => {
   const m = /(?:^|;)38;2;(\d+);(\d+);(\d+)$/.exec(params)
   return m === null ? params : `#${m.slice(1, 4).map(n => Number(n).toString(16).padStart(2, '0')).join('')}`
 }
+
+// a color as the props a Text takes: its #rrggbb, bold with a `1;` prefix
+export const styleOf = (params: string) => ({ color: hexOf(params), ...(/(?:^|;)1;/.test(params) ? { bold: true } : {}) })
 
 // the escape of one color
 export const sgr = (params: string) => `\x1b[${params}m`
