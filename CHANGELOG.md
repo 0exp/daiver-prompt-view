@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.64.1] - 2026-12-01
+
+### Changed
+
+- The `pink` theme is a cool pink now: magenta, orchid, lilac and lavender pinks leaning to blue, with no peach or salmon left; removed lines and git flags are a deep magenta.
+
 ## [1.64.0] - 2026-12-01
 
 ### Added

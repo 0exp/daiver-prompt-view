@@ -141,13 +141,13 @@ Code draws it, in the theme's `welcome` colors:
  ▝▝   ▝▝   ~/Projects/demo
 ```
 
-| Part | Theme color | `default` (Claude Code's own) | `matrix` | `cyberpunk` | `pink` |
+| Part | Theme color | `default` (Claude Code's own) | `matrix` | `cyberpunk` | `pink` | bright, cool pinks on a dark ground, leaning to blue, nothing warm: cool rose (Clawd, in the status line and in the welcome logo, the matrix rain, the effort, the frame around the status line, around your prompts and the history pane's), magenta (ctx, thinking, monitors, the history message's frame under the pointer), lavender (the context's size), lilac pink (the frame around Claude's replies, subagents, waiting, the notice's slash command), orchid pink (lmt, agents), violet (the Fable limit's brackets, the branch), light orchid (rst, run times), pale lilac (sha, the output style, the frame around the spinner, pending), bright pink (+added, a running agent), deep magenta (-removed, the git flags, a running tool), dusty mauve (pch), deep plum (the frame around the tool calls, the buttons row's frame), muted mauve (punctuation, the buttons, the frame around a command's output, the welcome logo's version and folder, the notice's words), lavender white (the model, the directory, `Claude Code` in the welcome logo), near black plum (the history pane's background, Clawd's eyes in the welcome logo) |
 | --- | --- | --- | --- | --- | --- |
-| Clawd | `welcome.clawd` | Clawd orange | bright green | neon red | rose |
+| Clawd | `welcome.clawd` | Clawd orange | bright green | neon red | cool rose |
 | his eyes, and what his body is painted over | `welcome.eyes` | black | near black green | near black red | near black plum |
-| `Claude Code` | `welcome.title` | bold white | bold green-white | bold pink-white | bold blush white |
+| `Claude Code` | `welcome.title` | bold white | bold green-white | bold pink-white | bold lavender white |
 | the version | `welcome.version` | dim gray | muted green | dusty rose | muted mauve |
-| the model, its effort and the plan | `welcome.model` | dim gray | mid green | salmon red | soft pink |
+| the model, its effort and the plan | `welcome.model` | dim gray | mid green | salmon red | orchid pink |
 | the agent's name and the folder | `welcome.cwd` | dim gray | muted green | dusty rose | muted mauve |
 
 The model and the plan share a line while they fit and take a line each in a
