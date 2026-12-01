@@ -141,14 +141,14 @@ Code draws it, in the theme's `welcome` colors:
  ▝▝   ▝▝   ~/Projects/demo
 ```
 
-| Part | Theme color | `default` (Claude Code's own) | `matrix` |
-| --- | --- | --- | --- |
-| Clawd | `welcome.clawd` | Clawd orange | bright green |
-| his eyes, and what his body is painted over | `welcome.eyes` | black | near black green |
-| `Claude Code` | `welcome.title` | bold white | bold green-white |
-| the version | `welcome.version` | dim gray | muted green |
-| the model, its effort and the plan | `welcome.model` | dim gray | mid green |
-| the agent's name and the folder | `welcome.cwd` | dim gray | muted green |
+| Part | Theme color | `default` (Claude Code's own) | `matrix` | `cyberpunk` |
+| --- | --- | --- | --- | --- |
+| Clawd | `welcome.clawd` | Clawd orange | bright green | neon red |
+| his eyes, and what his body is painted over | `welcome.eyes` | black | near black green | near black red |
+| `Claude Code` | `welcome.title` | bold white | bold green-white | bold pink-white |
+| the version | `welcome.version` | dim gray | muted green | dusty rose |
+| the model, its effort and the plan | `welcome.model` | dim gray | mid green | salmon red |
+| the agent's name and the folder | `welcome.cwd` | dim gray | muted green | dusty rose |
 
 The model and the plan share a line while they fit and take a line each in a
 narrow terminal; a session run as an agent names it before the folder
@@ -159,7 +159,7 @@ logo.
 The notice line under the logo (the model's source, a settings hint) is an
 element of its own, in the theme's `notice` colors: its words in `notice.text`,
 the slash command after them in `notice.command` (both dim gray in `default`;
-muted green and mid green in `matrix`):
+muted green and mid green in `matrix`; dusty rose and cyan in `cyberpunk`):
 
 ```
 Using Opus 5.5 (from settings) · /model
@@ -330,12 +330,13 @@ Option `theme` (Color theme), default `default`.
 | --- | --- |
 | `default` (default) | white, gray, fuchsia (ctx), lavender (the context's size beside it), sky blue (lmt), purple (the Fable limit's brackets, in lmt and rst), light green (rst), Clawd orange, gray-green (pch), khaki (sha), violet (branch), coral (flags), light green (+added), coral (-removed), Clawd orange (the matrix rain, the frame around your prompts, in the chat and in the history pane, and the frame around the status line too), neon blue (the frame around Claude's replies, in the chat and in the history pane), dark violet (the frame around the tool calls, in the chat and in the history pane), yellow (the frame around the spinner, as the output style), gray (the frame around a command's output), Clawd orange (the prompt history pane's frame too), fuchsia (the history message's frame under the pointer, as the ctx bar), near black (the history pane's background), gray (the buttons), muted dark red (the buttons row's frame), lighter red (that frame under the pointer); the welcome logo and the notice line as Claude Code colors them: Clawd orange on black eyes, bold white (`Claude Code`), dim gray (the version, the model, the folder, the notice) |
 | `matrix` | the film's phosphor greens on black: bright green (ctx, Clawd, in the status line and in the welcome logo, the matrix rain, the branch, +added, the effort, the frame around your prompts, a running agent), mint (lmt, the frame around Claude's replies, waiting), lime (the Fable limit's brackets, the output style, monitors, a running tool), mid green (rst, run times, the frame around the spinner, the buttons row's frame under the pointer, the welcome logo's model line, the notice's slash command), dark green (pch, the frame around the status line and the history pane's), deeper green (the frame around the tool calls, the buttons row's frame), olive (sha, pending), muted green (punctuation, the buttons, the frame around a command's output, the welcome logo's version and folder, the notice's words), green-white (the model, the directory, the history message's frame under the pointer, `Claude Code` in the welcome logo), near black green (the history pane's background, Clawd's eyes in the welcome logo), red (-removed and the git flags, the one color that is not green) |
+| `cyberpunk` | Night City's HUD, neon red-pink on near black: neon red (Clawd, in the status line and in the welcome logo, the matrix rain, the branch, -removed, the effort, the frame around the status line, around your prompts and the history pane's, a running tool), hot pink (ctx, thinking, monitors, the history message's frame under the pointer), mauve (the context's size), cyan (lmt, the frame around Claude's replies, subagents, waiting, the notice's slash command), violet (the Fable limit's brackets), salmon red (rst, run times, agents, the welcome logo's model line, the buttons row's frame under the pointer), dark red (pch), deep crimson (the frame around the tool calls, the buttons row's frame), yellow (sha, the git flags, the output style, the frame around the spinner, pending), neon mint (+added, a running agent), dusty rose (punctuation, the buttons, the frame around a command's output, the welcome logo's version and folder, the notice's words), pink-white (the model, the directory, `Claude Code` in the welcome logo), near black red (the history pane's background, Clawd's eyes in the welcome logo) |
 
 | Usage | Result |
 | --- | --- |
 | `/daiver-prompt-view:view:theme matrix` | the status line and the agents line switch at once: `The status line now uses the matrix theme.` |
-| `/daiver-prompt-view:view:theme` | shows the current one: `Status line theme: default (one of default, matrix)` |
-| `/daiver-prompt-view:view:theme neon` | nothing changes: `Usage: /daiver-prompt-view:view:theme [default|matrix]` |
+| `/daiver-prompt-view:view:theme` | shows the current one: `Status line theme: default (one of default, matrix, cyberpunk)` |
+| `/daiver-prompt-view:view:theme neon` | nothing changes: `Usage: /daiver-prompt-view:view:theme [default|matrix|cyberpunk]` |
 
 ## Options
 
@@ -359,7 +360,7 @@ Every option is in `/config`, or in `~/.claude/settings.json` under
 | `clodik` | Show Clawd | boolean | `true` | `true`, `false` | (none) |
 | `clodikAnimate` | Animate Clawd always | boolean | `false` | `true`, `false` | `clodik:animate` |
 | `clodikAnimation` | Clawd's animation | choice | `matrix` | `random`, `jump`, `spin`, `sway`, `blink`, `cheer`, `wave`, `stretch`, `hop`, `tap`, `shiver`, `pixels`, `matrix` | `clodik:animation` |
-| `theme` | Color theme | choice | `default` | `default`, `matrix` | `view:theme` |
+| `theme` | Color theme | choice | `default` | `default`, `matrix`, `cyberpunk` | `view:theme` |
 | `statuslinePadding` | Status line padding | number | `-1` | whole numbers from `-2` to `20` | (none) |
 | `agentActivityLength` | Subagent's current work length | number | `40` | whole numbers from `0` to `200`; `0` hides it | (none) |
 

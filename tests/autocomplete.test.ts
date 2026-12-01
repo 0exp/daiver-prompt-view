@@ -11,9 +11,11 @@ test('the typeahead offers each command its values', async ($, on) => {
   expect(await rows('/daiver-prompt-view:view:t')).toEqual([
     { text: '/daiver-prompt-view:view:theme default', description: 'current' },
     { text: '/daiver-prompt-view:view:theme matrix', description: '' },
+    { text: '/daiver-prompt-view:view:theme cyberpunk', description: '' },
   ])
   expect(await rows('/daiver-prompt-view:view:theme d')).toEqual([{ text: 'default', description: 'current' }])
   expect(await rows('/daiver-prompt-view:view:theme m')).toEqual([{ text: 'matrix', description: '' }])
+  expect(await rows('/daiver-prompt-view:view:theme c')).toEqual([{ text: 'cyberpunk', description: '' }])
   expect(await rows('/daiver-prompt-view:clodik:animate o')).toEqual([
     { text: 'on', description: '' },
     { text: 'off', description: 'current' },

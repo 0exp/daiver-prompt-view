@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.63.0] - 2026-12-01
+
+### Added
+
+- A third color theme, `cyberpunk`: every line and frame in Cyberpunk 2077's neon red-pink on near black, with cyan for Claude's replies and what is waiting, yellow for git flags, the sha and the spinner, and neon mint for added lines; pick it with the `theme` option or `/daiver-prompt-view:view:theme cyberpunk`.
+
 ## [1.62.1] - 2026-12-01
 
 ### Changed
