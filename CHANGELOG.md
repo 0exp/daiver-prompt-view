@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.66.0] - 2026-12-02
+
+### Added
+
+- The `themeButtons` option and `/daiver-prompt-view:chat:show-theme-buttons [on|off]`: the theme buttons in the buttons row are shown only on request.
+
+### Changed
+
+- The theme buttons are hidden by default; turn them on with the `themeButtons` option or `/daiver-prompt-view:chat:show-theme-buttons on`.
+
 ## [1.65.0] - 2026-12-02
 
 ### Added

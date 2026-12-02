@@ -214,8 +214,15 @@ takes no clicks, and with the frames hidden there is no button.
 
 ## Buttons
 
-A row above the prompt with two switches, each showing where it stands, and a
-button per color theme, the current one marked `●`:
+A row above the prompt with two switches, each showing where it stands:
+
+```
+[ ▣ borders: on ] [ ≡ history: off ]
+```
+
+With the `themeButtons` option on (off by default;
+`/daiver-prompt-view:chat:show-theme-buttons on`), a button per color theme
+follows, the current one marked `●`:
 
 ```
 [ ▣ borders: on ] [ ≡ history: off ] [ ● theme: default ] [ ○ theme: matrix ] [ ○ theme: cyberpunk ] [ ○ theme: pink ]
@@ -225,7 +232,7 @@ button per color theme, the current one marked `●`:
 | --- | --- | --- |
 | `▣ borders` | `b` | shows or hides the frames, as `/daiver-prompt-view:chat:show-borders` does |
 | `≡ history` | `h` | opens or closes the prompt history pane, as `/daiver-prompt-view:history:show` does |
-| `theme: <name>` | — (a click only) | switches every line and frame to that theme, as `/daiver-prompt-view:view:theme <name>` does; a press on the current one changes nothing |
+| `theme: <name>` (with `themeButtons` on) | — (a click only) | switches every line and frame to that theme, as `/daiver-prompt-view:view:theme <name>` does; a press on the current one changes nothing |
 
 There is a theme button for every theme the mod has: a theme added later gets
 its own button with no further change.
@@ -278,7 +285,8 @@ after the command.
 | `/daiver-prompt-view:chat:show-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frames around prompts, replies, tool calls, the spinner, command output and the status line; with no argument, toggles |
 | `/daiver-prompt-view:chat:show-chat-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frames around prompts, replies, tool calls, the spinner and command output, the status line's left as it is; with no argument, toggles |
 | `/daiver-prompt-view:chat:show-statusline-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frame around the status line alone; with no argument, toggles |
-| `/daiver-prompt-view:chat:show-buttons` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the row of buttons above the prompt (borders, history, the themes); with no argument, toggles |
+| `/daiver-prompt-view:chat:show-buttons` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the row of buttons above the prompt (borders, history, the themes when shown); with no argument, toggles |
+| `/daiver-prompt-view:chat:show-theme-buttons` | `on`, `off`, or nothing | `off` | Show (`on`) or hide (`off`) a button per color theme in the buttons row; with no argument, toggles |
 | `/daiver-prompt-view:chat:border-style` | `dashed`, `line`, or nothing | `dashed` | Draw every frame dashed (`dashed`) or as a solid line (`line`); with no argument, shows the current one and the list |
 | `/daiver-prompt-view:mod:doctor` | nothing | (none) | Check what of the mod works in this session: the hooks a plugin above may pass by and which plugin does it, the status line padding, where auto memory is read from |
 | `/daiver-prompt-view:statusline:show-usage` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the session's tokens and cost at the end of the status line's first line; with no argument, toggles |
@@ -362,6 +370,7 @@ Every option is in `/config`, or in `~/.claude/settings.json` under
 | `statuslineWeekReset` | Show the weekly limit's reset date and time | boolean | `false` | `true`, `false` | `statusline:show-week-reset` |
 | `statuslineView` | Status line's usage bars | choice | `line-view` | `line-view`, `block-view` | `statusline:view` |
 | `buttons` | Show the buttons row | boolean | `true` | `true`, `false` | `chat:show-buttons` |
+| `themeButtons` | Show the theme buttons | boolean | `false` | `true`, `false` | `chat:show-theme-buttons` |
 | `borderStyle` | Frame style | choice | `dashed` | `dashed`, `line` | `chat:border-style` |
 | `clodik` | Show Clawd | boolean | `true` | `true`, `false` | (none) |
 | `clodikAnimate` | Animate Clawd always | boolean | `false` | `true`, `false` | `clodik:animate` |
@@ -386,6 +395,7 @@ For example, in `~/.claude/settings.json`:
       "statuslineWeekReset": false,
       "statuslineView":      "line-view",
       "buttons":             true,
+      "themeButtons":        false,
       "borderStyle":         "dashed",
       "clodik":              true,
       "clodikAnimate":       false,
@@ -592,7 +602,8 @@ one says, and this one off hides it while the transcript's frames stay.
 ### `/daiver-prompt-view:chat:show-buttons [on|off]`
 
 Option `buttons` (Show the buttons row), default `true` (`on`): the row above
-the prompt with the `▣ borders` and `≡ history` switches and the theme buttons (see **Buttons**).
+the prompt with the `▣ borders` and `≡ history` switches, and the theme buttons
+while `themeButtons` is on (see **Buttons**).
 
 | Value | Effect |
 | --- | --- |
@@ -605,6 +616,26 @@ the prompt with the `▣ borders` and `≡ history` switches and the theme butto
 | `/daiver-prompt-view:chat:show-buttons off` | `The buttons row is now hidden.` |
 | `/daiver-prompt-view:chat:show-buttons` | toggles: `The buttons row is now hidden.` when it was on, `The buttons row is now shown.` when it was off |
 | `/daiver-prompt-view:chat:show-buttons maybe` | nothing changes: `Usage: /daiver-prompt-view:chat:show-buttons [on|off]` |
+
+### `/daiver-prompt-view:chat:show-theme-buttons [on|off]`
+
+Option `themeButtons` (Show the theme buttons), default `false` (`off`): a
+button per color theme in the buttons row (`theme: default`, `theme: matrix`,
+...), the current one marked `●`; a click switches the theme, as
+`/daiver-prompt-view:view:theme` does. A theme added later gets its own button
+by itself. Drawn only while the buttons row is (the `buttons` option).
+
+| Value | Effect |
+| --- | --- |
+| `on` | the theme buttons follow the switches in the buttons row |
+| `off` | no theme buttons; the row holds the switches alone |
+
+| Usage | Result |
+| --- | --- |
+| `/daiver-prompt-view:chat:show-theme-buttons on` | `The theme buttons are now shown.` |
+| `/daiver-prompt-view:chat:show-theme-buttons off` | `The theme buttons are now hidden.` |
+| `/daiver-prompt-view:chat:show-theme-buttons` | toggles: `The theme buttons are now hidden.` when they were shown, `The theme buttons are now shown.` when they were hidden |
+| `/daiver-prompt-view:chat:show-theme-buttons maybe` | nothing changes: `Usage: /daiver-prompt-view:chat:show-theme-buttons [on|off]` |
 
 ### `/daiver-prompt-view:mod:doctor`
 

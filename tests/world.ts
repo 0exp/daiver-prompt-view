@@ -84,6 +84,7 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
       { key: `${$.plugin.name}.statuslineWeekReset`, label: "Show the weekly limit's reset date and time", kind: 'boolean', value: false, provider, isLocked: false },
       { key: `${$.plugin.name}.statuslineView`, label: "Status line's usage bars", kind: 'choice', value: 'line-view', provider, isLocked: false },
       { key: `${$.plugin.name}.buttons`, label: 'Show the buttons row', kind: 'boolean', value: true, provider, isLocked: false },
+      { key: `${$.plugin.name}.themeButtons`, label: 'Show the theme buttons', kind: 'boolean', value: false, provider, isLocked: false },
       { key: `${$.plugin.name}.borderStyle`, label: 'Frame style', kind: 'choice', value: 'dashed', provider, isLocked: false },
     ] as const).map(row => ({ ...row, value: saved[row.key.split('.').at(-1)!] ?? row.value })),
   }))

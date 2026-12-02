@@ -5,7 +5,8 @@
 // (ctrl+x tab): `b` the borders, `h` the history. Then a button per color theme,
 // one for every entry of THEMES (a new theme gets its own with no change here),
 // the current one marked: a press sets the theme, as view:theme does, no key
-// of its own. The row itself is the
+// of its own; drawn while the `themeButtons` option is on, off by default
+// (`chat:show-theme-buttons`). The row itself is the
 // `buttons` option, on by default (`chat:show-buttons`); it yields to a survey
 import type { EngineInterface, On } from 'claude-code'
 import { command, failed } from '../shared/commands'
@@ -17,6 +18,7 @@ import { show } from './history'
 import { setTheme } from './view'
 
 export const BUTTONS = command('chat', 'show-buttons')
+export const THEME_BUTTONS = command('chat', 'show-theme-buttons')
 
 // how the band treated the row since the mod loaded, for mod:doctor: how many
 // times the mod drew it, how many times the band's list was heard and how many
@@ -45,25 +47,28 @@ async function pressHistory($: EngineInterface) {
   await show($, !config.history)
 }
 
-// show-buttons [on|off]: the buttons option, toggled when no argument
-async function toggleButtons($: EngineInterface, args: string) {
+// show-buttons / show-theme-buttons [on|off]: the buttons or the themeButtons
+// option, toggled when no argument
+async function toggleOption($: EngineInterface, args: string, name: string, key: 'buttons' | 'themeButtons', what: string) {
   const arg = args.trim().toLowerCase()
 
-  if (arg !== '' && arg !== 'on' && arg !== 'off') return { text: `Usage: /${BUTTONS} [on|off]` }
+  if (arg !== '' && arg !== 'on' && arg !== 'off') return { text: `Usage: /${name} [on|off]` }
 
-  const value = arg === '' ? !config.buttons : arg === 'on'
-  const deny = await setOption($, 'buttons', value)
+  const value = arg === '' ? !config[key] : arg === 'on'
+  const deny = await setOption($, key, value)
 
-  if (deny !== undefined) return { text: `The buttons row was not changed: ${deny}` }
+  if (deny !== undefined) return { text: `${what} was not changed: ${deny}` }
 
-  config.buttons = value
+  config[key] = value
   $.ui.invalidate('ui.render')
 
-  return { text: `The buttons row is now ${value ? 'shown' : 'hidden'}.` }
+  return { text: `${what} ${key === 'buttons' ? 'is' : 'are'} now ${value ? 'shown' : 'hidden'}.` }
 }
 
 export function registerButtons(on: On) {
-  on('command.run', { command: BUTTONS }, ($, e) => toggleButtons($, e.args))
+  on('command.run', { command: BUTTONS }, ($, e) => toggleOption($, e.args, BUTTONS, 'buttons', 'The buttons row'))
+    .catch(($, e, next) => failed(next.error.message ?? next.error.kind))
+  on('command.run', { command: THEME_BUTTONS }, ($, e) => toggleOption($, e.args, THEME_BUTTONS, 'themeButtons', 'The theme buttons'))
     .catch(($, e, next) => failed(next.error.message ?? next.error.kind))
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
@@ -92,7 +97,7 @@ export function registerButtons(on: On) {
         <Button key="history" hotkey="h" label={history} dimColor onPress={() => void pressHistory($).catch(() => undefined)}>
           <Text color={color}>{history}</Text>
         </Button>
-        {THEME_NAMES.flatMap(name => {
+        {!config.themeButtons ? null : THEME_NAMES.flatMap(name => {
           const label = themeLabel(name, name === config.theme)
           return [
             <Text key={`gap-${name}`}> </Text>,

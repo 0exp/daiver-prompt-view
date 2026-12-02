@@ -41,7 +41,7 @@ export function activityLengthOf(value: unknown) {
 
 // the options the status line script reads, from the plugin's userConfig;
 // a change in /config reloads the module, and session.start fires again
-export const config = { clodik: true, animate: false, animation: 'matrix', theme: 'default', history: false, historyMode: 'fullstory', toasts: false, buttons: true, borders: true, chatBorders: true, statuslineBorders: true, usage: true, weekReset: false, view: 'line-view', borderStyle: 'dashed', padding: PADDING.default, activityLength: ACTIVITY_LENGTH.default, drawnPadding: undefined as number | undefined }
+export const config = { clodik: true, animate: false, animation: 'matrix', theme: 'default', history: false, historyMode: 'fullstory', toasts: false, buttons: true, themeButtons: false, borders: true, chatBorders: true, statuslineBorders: true, usage: true, weekReset: false, view: 'line-view', borderStyle: 'dashed', padding: PADDING.default, activityLength: ACTIVITY_LENGTH.default, drawnPadding: undefined as number | undefined }
 
 export function loadConfig(options: Record<string, unknown>) {
   config.clodik = options.clodik !== false
@@ -51,6 +51,7 @@ export function loadConfig(options: Record<string, unknown>) {
   config.history = options.history === true
   config.toasts = options.toasts === true
   config.buttons = options.buttons !== false
+  config.themeButtons = options.themeButtons === true
   config.historyMode = HISTORY_MODES.includes(String(options.historyMode)) ? String(options.historyMode) : 'fullstory'
   config.borders = options.borders !== false
   config.chatBorders = options.chatBorders !== false
@@ -67,7 +68,7 @@ export function loadConfig(options: Record<string, unknown>) {
 function optionsOf(): Record<string, unknown> {
   return {
     clodik: config.clodik, clodikAnimate: config.animate, clodikAnimation: config.animation, theme: config.theme,
-    history: config.history, toasts: config.toasts, buttons: config.buttons, historyMode: config.historyMode,
+    history: config.history, toasts: config.toasts, buttons: config.buttons, themeButtons: config.themeButtons, historyMode: config.historyMode,
     borders: config.borders, chatBorders: config.chatBorders, statuslineBorders: config.statuslineBorders,
     statuslineUsage: config.usage, statuslineWeekReset: config.weekReset, statuslineView: config.view, borderStyle: config.borderStyle, statuslinePadding: config.padding,
     agentActivityLength: config.activityLength,

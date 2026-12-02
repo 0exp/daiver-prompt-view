@@ -131,9 +131,31 @@ test("the row's frame under the pointer takes the theme's buttonsFrameHover colo
   expect(hexOf(THEMES.default!.buttonsFrame)).toBe('#963c3c')
 })
 
+test('the theme buttons are off by default; show-theme-buttons toggles them, on and off set them', async ($, on) => {
+  const { sets } = world(on)
+  await $.session.start(start)
+
+  const ui = await $.ui.mount(BAND)
+  expect(await ui.find({ key: 'theme-default' })).toBeUndefined()
+  expect(await ui.find({ key: 'borders' })).toBeDefined()
+  await ui.unmount()
+
+  expect((await $.command.run(run('chat:show-theme-buttons'))).text).toBe('The theme buttons are now shown.')
+  const shown = await $.ui.mount(BAND)
+  expect(await shown.find({ key: 'theme-default' })).toBeDefined()
+  await shown.unmount()
+
+  expect((await $.command.run(run('chat:show-theme-buttons', 'off'))).text).toBe('The theme buttons are now hidden.')
+  expect((await $.command.run(run('chat:show-theme-buttons', 'on'))).text).toBe('The theme buttons are now shown.')
+  expect((await $.command.run(run('chat:show-theme-buttons'))).text).toBe('The theme buttons are now hidden.')
+  expect(sets).toEqual(['themeButtons=true', 'themeButtons=false', 'themeButtons=true', 'themeButtons=false'])
+  expect((await $.command.run(run('chat:show-theme-buttons', 'maybe'))).text).toBe('Usage: /daiver-prompt-view:chat:show-theme-buttons [on|off]')
+})
+
 test('the row holds a button per theme, the current one marked, no key of its own', async ($, on) => {
   world(on)
   await $.session.start(start)
+  await $.command.run(run('chat:show-theme-buttons', 'on'))
 
   const ui = await $.ui.mount(BAND)
 
@@ -148,6 +170,8 @@ test('the row holds a button per theme, the current one marked, no key of its ow
 test('a press on a theme button sets the theme, as view:theme does', async ($, on) => {
   const { sets } = world(on)
   await $.session.start(start)
+  await $.command.run(run('chat:show-theme-buttons', 'on'))
+  sets.length = 0
 
   const ui = await $.ui.mount(BAND)
 

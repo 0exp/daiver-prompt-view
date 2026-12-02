@@ -1,6 +1,6 @@
 {
   "name": "daiver-prompt-view",
-  "version": "1.65.0",
+  "version": "1.66.0",
   "description": "A Claude Code mod that shows what your session is doing: a status line under the prompt with live agents, usage limits and git state, a framed chat with copy buttons, and a pane with your prompt history",
   "author": {
     "name": "Rustam Ibragimov",
@@ -97,6 +97,12 @@
       "title": "Show the buttons row",
       "description": "A row above the prompt with two switches: the borders (b) and the prompt history pane (h), each showing whether it is on; a click, or its key while the row holds the focus (ctrl+x tab), turns it (also /daiver-prompt-view:chat:show-buttons [on|off])",
       "default": true
+    },
+    "themeButtons": {
+      "type": "boolean",
+      "title": "Show the theme buttons",
+      "description": "A button per color theme in the buttons row (theme: default, theme: matrix, ...), the current one marked; a click switches the theme (also /daiver-prompt-view:chat:show-theme-buttons [on|off])",
+      "default": false
     },
     "toasts": {
       "type": "boolean",
