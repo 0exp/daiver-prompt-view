@@ -224,9 +224,54 @@ export const THEMES: Record<string, Theme> = {
     welcome: { clawd: '38;2;245;90;200', eyes: '38;2;18;12;24', title: '1;38;2;250;238;255', version: '38;2;160;125;170', model: '38;2;240;130;220', cwd: '38;2;160;125;170' },
     notice: { text: '38;2;160;125;170', command: '38;2;210;140;255' },
   },
+  // Cyberpunk 2077's yellow label: the brand's yellow (toned down a little to be
+  // easy on the eyes) on near black, amber and ochre for the quieter roles, the
+  // game's cyan for what is live or answers, its red for removed lines and git flags
+  '2077': {
+    gray: '38;2;140;130;80',
+    white: '38;2;245;240;205',
+    orange: '38;2;240;225;40',
+    session: '38;2;240;230;170',
+    ctx: '38;2;240;225;40',
+    ctxSize: '38;2;200;180;90',
+    lmt: '38;2;50;200;215',
+    fable: '38;2;235;150;40',
+    rst: '38;2;215;190;70',
+    weekAll: '38;2;150;145;110',
+    pch: '38;2;150;130;40',
+    sha: '38;2;230;200;120',
+    branch: '1;38;2;240;225;40',
+    flags: '1;38;2;190;55;70',
+    added: '38;2;50;200;215',
+    removed: '38;2;190;55;70',
+    matrix: '38;2;240;225;40',
+    prompt: '38;2;240;225;40',
+    frame: '38;2;240;225;40',
+    reply: '38;2;50;200;215',
+    tool: '38;2;150;120;20',
+    spinner: '38;2;235;150;40',
+    command: '38;2;140;130;80',
+    history: '38;2;240;225;40',
+    hover: '38;2;50;200;215',
+    buttons: '38;2;140;130;80',
+    buttonsFrame: '38;2;110;95;20',
+    buttonsFrameHover: '38;2;240;225;90',
+    paneBackground: '38;2;14;12;2',
+    effort: '38;2;240;225;40',
+    ostyle: '38;2;235;150;40',
+    elapsed: '38;2;215;190;70',
+    state: { pending: '38;2;230;200;120', running: '38;2;50;200;215', waiting: '38;2;235;150;40', idle: '38;2;160;150;110' },
+    kind: { agents: '38;2;240;225;40', sub: '38;2;50;200;215', sh: '38;2;200;180;90', mon: '38;2;190;55;70' },
+    main: { idle: '38;2;245;240;205', waiting: '38;2;50;200;215', thinking: '38;2;240;225;40', tool: '38;2;190;55;70' },
+    welcome: { clawd: '38;2;240;225;40', eyes: '38;2;14;12;2', title: '1;38;2;245;240;205', version: '38;2;140;130;80', model: '38;2;215;190;70', cwd: '38;2;140;130;80' },
+    notice: { text: '38;2;140;130;80', command: '38;2;50;200;215' },
+  },
 }
 
-export const THEME_NAMES = Object.keys(THEMES)
+// the themes in the order they are written: an object lists names that are whole
+// numbers (2077) before the others, so those are put back at the end
+const isNumber = (name: string) => /^\d+$/.test(name)
+export const THEME_NAMES = [...Object.keys(THEMES).filter(name => !isNumber(name)), ...Object.keys(THEMES).filter(isNumber)]
 
 export const themeOf = (name: unknown) => (THEME_NAMES.includes(String(name)) ? String(name) : 'default')
 

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.67.0] - 2026-12-02
+
+### Added
+
+- A fifth color theme, `2077`: Cyberpunk 2077's yellow label, every line and frame in the brand's yellow (toned down a little) on near black, amber and ochre for the quieter parts, the game's cyan for replies and what is running, its red for removed lines and git flags; pick it with the `theme` option, `/daiver-prompt-view:view:theme 2077` or its theme button.
+
+### Fixed
+
+- The README's welcome logo colors table has a proper header again, and the `pink` theme's description there matches its cool pinks.
+
 ## [1.66.0] - 2026-12-02
 
 ### Added
