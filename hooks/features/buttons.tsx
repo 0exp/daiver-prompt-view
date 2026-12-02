@@ -2,15 +2,19 @@
 // stands: the borders (the `borders` option, as `chat:show-borders` turns it)
 // and the history pane (the `history` option, as `history:show` turns it). A
 // click presses one, and so does its hotkey while the row holds the focus
-// (ctrl+x tab): `b` the borders, `h` the history. The row itself is the
+// (ctrl+x tab): `b` the borders, `h` the history. Then a button per color theme,
+// one for every entry of THEMES (a new theme gets its own with no change here),
+// the current one marked: a press sets the theme, as view:theme does, no key
+// of its own. The row itself is the
 // `buttons` option, on by default (`chat:show-buttons`); it yields to a survey
 import type { EngineInterface, On } from 'claude-code'
 import { command, failed } from '../shared/commands'
 import { config, frameStyle } from '../shared/config'
 import { setOption } from '../shared/options'
-import { hexOf, THEMES } from '../shared/themes'
+import { hexOf, THEME_NAMES, THEMES } from '../shared/themes'
 import { setFrames } from './chat'
 import { show } from './history'
+import { setTheme } from './view'
 
 export const BUTTONS = command('chat', 'show-buttons')
 
@@ -26,6 +30,15 @@ export const switchLabel = (name: string, isOn: boolean) => `${name}: ${isOn ? '
 async function pressBorders($: EngineInterface) {
   const deny = await setFrames($, 'borders', !config.borders)
   if (deny !== undefined) await $.ui.log(`daiver-prompt-view: buttons: the borders were not changed: ${deny}`, { to: 'debug' })
+}
+
+// what a theme button reads: its theme and whether it is the current one
+export const themeLabel = (name: string, isCurrent: boolean) => `${isCurrent ? '●' : '○'} theme: ${name}`
+
+async function pressTheme($: EngineInterface, name: string) {
+  if (name === config.theme) return
+  const deny = await setTheme($, name)
+  if (deny !== undefined) await $.ui.log(`daiver-prompt-view: buttons: the theme was not changed: ${deny}`, { to: 'debug' })
 }
 
 async function pressHistory($: EngineInterface) {
@@ -79,6 +92,15 @@ export function registerButtons(on: On) {
         <Button key="history" hotkey="h" label={history} dimColor onPress={() => void pressHistory($).catch(() => undefined)}>
           <Text color={color}>{history}</Text>
         </Button>
+        {THEME_NAMES.flatMap(name => {
+          const label = themeLabel(name, name === config.theme)
+          return [
+            <Text key={`gap-${name}`}> </Text>,
+            <Button key={`theme-${name}`} label={label} dimColor onPress={() => void pressTheme($, name).catch(() => undefined)}>
+              <Text color={color}>{label}</Text>
+            </Button>,
+          ]
+        })}
       </Box>
     )
   }).catch(($, e, next) => next(e))

@@ -214,18 +214,23 @@ takes no clicks, and with the frames hidden there is no button.
 
 ## Buttons
 
-A row above the prompt with two switches, each showing where it stands:
+A row above the prompt with two switches, each showing where it stands, and a
+button per color theme, the current one marked `●`:
 
 ```
-[ ▣ borders: on ] [ ≡ history: off ]
+[ ▣ borders: on ] [ ≡ history: off ] [ ● theme: default ] [ ○ theme: matrix ] [ ○ theme: cyberpunk ] [ ○ theme: pink ]
 ```
 
 | Button | Key | A press |
 | --- | --- | --- |
 | `▣ borders` | `b` | shows or hides the frames, as `/daiver-prompt-view:chat:show-borders` does |
 | `≡ history` | `h` | opens or closes the prompt history pane, as `/daiver-prompt-view:history:show` does |
+| `theme: <name>` | — (a click only) | switches every line and frame to that theme, as `/daiver-prompt-view:view:theme <name>` does; a press on the current one changes nothing |
 
-Both buttons are drawn in the theme's `buttons` color (gray in `default`), on
+There is a theme button for every theme the mod has: a theme added later gets
+its own button with no further change.
+
+Every button is drawn in the theme's `buttons` color (gray in `default`), on
 and off alike: the label says which. The row sits in a frame of the theme's
 `buttonsFrame` color (a muted dark red in `default`), dashed or a solid line as
 `borderStyle` says, and bare while the frames are off (`▣ borders: off`). Under
@@ -273,7 +278,7 @@ after the command.
 | `/daiver-prompt-view:chat:show-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frames around prompts, replies, tool calls, the spinner, command output and the status line; with no argument, toggles |
 | `/daiver-prompt-view:chat:show-chat-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frames around prompts, replies, tool calls, the spinner and command output, the status line's left as it is; with no argument, toggles |
 | `/daiver-prompt-view:chat:show-statusline-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frame around the status line alone; with no argument, toggles |
-| `/daiver-prompt-view:chat:show-buttons` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the row of buttons above the prompt (borders, history); with no argument, toggles |
+| `/daiver-prompt-view:chat:show-buttons` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the row of buttons above the prompt (borders, history, the themes); with no argument, toggles |
 | `/daiver-prompt-view:chat:border-style` | `dashed`, `line`, or nothing | `dashed` | Draw every frame dashed (`dashed`) or as a solid line (`line`); with no argument, shows the current one and the list |
 | `/daiver-prompt-view:mod:doctor` | nothing | (none) | Check what of the mod works in this session: the hooks a plugin above may pass by and which plugin does it, the status line padding, where auto memory is read from |
 | `/daiver-prompt-view:statusline:show-usage` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the session's tokens and cost at the end of the status line's first line; with no argument, toggles |
@@ -587,7 +592,7 @@ one says, and this one off hides it while the transcript's frames stay.
 ### `/daiver-prompt-view:chat:show-buttons [on|off]`
 
 Option `buttons` (Show the buttons row), default `true` (`on`): the row above
-the prompt with the `▣ borders` and `≡ history` switches (see **Buttons**).
+the prompt with the `▣ borders` and `≡ history` switches and the theme buttons (see **Buttons**).
 
 | Value | Effect |
 | --- | --- |

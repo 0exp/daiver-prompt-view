@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { hexOf, THEMES } from '../hooks/shared/themes'
+import { hexOf, THEME_NAMES, THEMES } from '../hooks/shared/themes'
 import { conf, run, start, world } from './world'
 
 const BAND = {
@@ -129,4 +129,37 @@ test("the row is framed in the theme's buttonsFrame color while the frames are o
 test("the row's frame under the pointer takes the theme's buttonsFrameHover color, lighter than its own", () => {
   expect(hexOf(THEMES.default!.buttonsFrameHover)).toBe('#f58c8c')
   expect(hexOf(THEMES.default!.buttonsFrame)).toBe('#963c3c')
+})
+
+test('the row holds a button per theme, the current one marked, no key of its own', async ($, on) => {
+  world(on)
+  await $.session.start(start)
+
+  const ui = await $.ui.mount(BAND)
+
+  for (const name of THEME_NAMES) {
+    const button = await ui.find({ key: `theme-${name}` })
+    expect(button?.props.label).toBe(`${name === 'default' ? '●' : '○'} theme: ${name}`)
+    expect(button?.props.hotkey).toBeUndefined()
+  }
+  await ui.unmount()
+})
+
+test('a press on a theme button sets the theme, as view:theme does', async ($, on) => {
+  const { sets } = world(on)
+  await $.session.start(start)
+
+  const ui = await $.ui.mount(BAND)
+
+  await ui.press({ key: 'theme-cyberpunk' })
+  expect(sets).toEqual(['theme=cyberpunk'])
+  await ui.unmount()
+
+  const again = await $.ui.mount(BAND)
+
+  expect((await again.find({ key: 'theme-cyberpunk' }))?.props.label).toBe('● theme: cyberpunk')
+  expect((await again.find({ key: 'theme-default' }))?.props.label).toBe('○ theme: default')
+  await again.press({ key: 'theme-cyberpunk' })
+  expect(sets).toEqual(['theme=cyberpunk'])
+  await again.unmount()
 })

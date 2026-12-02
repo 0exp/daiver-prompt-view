@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.65.0] - 2026-12-02
+
+### Added
+
+- The buttons row has a button per color theme (`theme: default`, `theme: matrix`, `theme: cyberpunk`, `theme: pink`), the current one marked: a press switches the theme, as `/daiver-prompt-view:view:theme` does; a new theme gets its own button by itself.
+
 ## [1.64.2] - 2026-12-02
 
 ### Changed
