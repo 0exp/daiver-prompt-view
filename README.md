@@ -231,6 +231,30 @@ npm test
 | `⧉` beside the code block | `npm install`<br>`npm test` |
 | `⧉` in the reply's corner | the whole reply, fence included |
 
+A console example copies as commands ready to run. In a shell's block (`sh`,
+`bash`, `zsh`, `fish`, `shell`, `console`, `terminal`, `shell-session`, or a
+block with no language whose first line is a command) written as a session,
+with `$ ` or `% ` before each command, the button copies the commands alone,
+without the prompts and the output between them; a command continued with a
+trailing `\` is kept whole:
+
+````
+```console
+$ npm install
+added 12 packages
+$ git log \
+    --oneline -3
+abc123 fix
+$ npm test
+```
+````
+
+| Block | `⧉` copies |
+| --- | --- |
+| the session above | `npm install`<br>`git log \`<br>`    --oneline -3`<br>`npm test` |
+| ` ```bash ` with no `$ ` prompts (a script) | its lines as written |
+| any other language (`php`'s `$a = 1;` too) | its lines as written |
+
 An empty code block gets no button. Like the corner's, the button is drawn in
 the fullscreen terminal with the frames on.
 

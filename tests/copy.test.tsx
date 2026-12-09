@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { COPIED_GLYPH, COPIED_MS, COPY_GLYPH, COPY_RIGHT, toolText } from '../hooks/features/copy'
+import { COPIED_GLYPH, COPIED_MS, COPY_GLYPH, COPY_RIGHT, commandsOf, toolText } from '../hooks/features/copy'
 import { start, world } from './world'
 
 const FULLSCREEN = { columns: 100, rows: 40, isFullscreen: true }
@@ -239,5 +239,42 @@ test('an empty code fence gets no button', async ($, on) => {
   const ui = await $.ui.mount({ ...REPLY, props: { text: 'Look:\n\n```\n\n```', isFirstOfReply: true }, surface: 'terminal', viewport: FULLSCREEN })
   expect(await ui.find({ type: 'Button', key: 'code0' })).toBeUndefined()
   expect((await ui.find({ type: 'Text', text: 'engine' }))).toBeDefined()
+  await ui.unmount()
+})
+
+test("a shell session's fence copies its commands alone: no prompts, no output", () => {
+  const session = ['$ npm install', 'added 12 packages', '', '% git log \\', '  --oneline -3', 'abc123 fix', '$ npm test'].join('\n')
+  expect(commandsOf('console', session)).toBe('npm install\ngit log \\\n  --oneline -3\nnpm test')
+  for (const lang of ['sh', 'bash', 'zsh', 'shell', 'shell-session']) expect(commandsOf(lang, '$ ls\na.ts')).toBe('ls')
+  // untagged: a session when its first line is a command
+  expect(commandsOf('', '$ ls -la\ntotal 0')).toBe('ls -la')
+  expect(commandsOf('', 'total 0\n$ ls')).toBe('total 0\n$ ls')
+  // a shell's fence with no prompts is a script: as written
+  expect(commandsOf('bash', 'npm install\nnpm test')).toBe('npm install\nnpm test')
+  // another language keeps its $ lines
+  expect(commandsOf('php', '$ a = 1;')).toBe('$ a = 1;')
+  expect(commandsOf('sh', 'echo $ HOME')).toBe('echo $ HOME')
+})
+
+test("a shell session's button copies its commands", async ($, on) => {
+  world(on, { clock: false })
+  const clock = mock.clock(on)
+  const copied: string[] = []
+  on('ui.copy', ($, e) => {
+    copied.push(e.text)
+    return { value: { isCopied: true } }
+  })
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+
+  await $.session.start(start)
+
+  const text = 'Try:\n\n```console\n$ npm test\n109 pass\n```'
+  const ui = await $.ui.mount({ ...REPLY, props: { text, isFirstOfReply: true }, surface: 'terminal', viewport: FULLSCREEN })
+  await ui.press({ key: 'code0' })
+  expect(copied.at(-1)).toBe('npm test')
+  await clock.advance(COPIED_MS)
   await ui.unmount()
 })

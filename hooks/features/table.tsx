@@ -10,8 +10,9 @@ import type { Elements } from 'claude-code'
 export type Align = 'left' | 'center' | 'right'
 export type Table = { header: string[]; align: Align[]; rows: string[][] }
 // a code fence: `text` the fence as written (its markers, info string and
-// lines, moved left by the fence's own indent), `code` its lines alone
-export type Part = { kind: 'text'; text: string } | { kind: 'table'; table: Table } | { kind: 'code'; text: string; code: string }
+// lines, moved left by the fence's own indent), `code` its lines alone, `lang`
+// the info string's first word, lowercased ('' with none)
+export type Part = { kind: 'text'; text: string } | { kind: 'table'; table: Table } | { kind: 'code'; text: string; code: string; lang: string }
 
 type Els = Pick<Elements['terminal'], 'Box' | 'Text' | 'Markdown'>
 
@@ -86,7 +87,8 @@ export function partsOf(text: string): Part[] {
         body.push(dedent(lines[i]!))
       }
       const raw = [dedent(line), ...body, ...(close === undefined ? [] : [dedent(close)])]
-      parts.push({ kind: 'code', text: raw.join('\n'), code: body.join('\n') })
+      const lang = (line.trimStart().slice(mark.length).trim().split(/\s+/)[0] ?? '').toLowerCase()
+      parts.push({ kind: 'code', text: raw.join('\n'), code: body.join('\n'), lang })
       continue
     }
     const next = lines[i + 1]

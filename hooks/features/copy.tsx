@@ -5,7 +5,8 @@
 // column in from the border (`COPY_RIGHT`), not pressed against it: offsets
 // of -1 put it outside the frame, where nothing showed on screen.
 // A code fence in a reply has a `⧉` of its own, at its right, that copies the
-// fence's lines alone (`codeButtons`). A press shows `✓` there for a moment. Drawn in the
+// fence's lines alone (`codeButtons`); a shell session's, its commands alone
+// (`commandsOf`). A press shows `✓` there for a moment. Drawn in the
 // fullscreen terminal alone, the one that takes clicks; on a desktop surface and
 // on the main screen the frame stays as it is
 import type { EngineInterface, RenderInput, RenderSurface } from 'claude-code'
@@ -90,8 +91,34 @@ export async function copyButton($: EngineInterface, e: { surface: RenderSurface
 
 // a copy button per code fence of a reply block, in order: each copies the
 // fence's lines alone, without its markers; null where buttons are not drawn
+// the fences whose lines are a shell's; an untagged fence is one when its first line is a command
+const SHELLS = new Set(['sh', 'bash', 'zsh', 'fish', 'shell', 'console', 'terminal', 'shell-session', 'sh-session', 'shellsession'])
+// a command line as a shell session shows it: `$ ` or `% ` and the command
+const PROMPT = /^\s*[$%] /
+
+// what a fence's button copies: in a shell's fence written as a session (its
+// commands after a `$ ` or `% ` prompt), the commands alone, their prompts and
+// the output between them dropped, a command continued by a trailing `\` kept
+// whole; any other fence, its lines as written
+export function commandsOf(lang: string, code: string) {
+  const lines = code.split('\n')
+  const first = lines.find(line => line.trim() !== '') ?? ''
+  const isShell = SHELLS.has(lang) || (lang === '' && PROMPT.test(first))
+  if (!isShell || !lines.some(line => PROMPT.test(line))) return code
+
+  const commands: string[] = []
+  let isContinued = false
+  for (const line of lines) {
+    if (isContinued) commands.push(line)
+    else if (PROMPT.test(line)) commands.push(line.replace(PROMPT, ''))
+    else continue
+    isContinued = /\\\s*$/.test(line)
+  }
+  return commands.join('\n')
+}
+
 export async function codeButtons($: EngineInterface, e: RenderInput<'AssistantMessage'>, parts: Part[]) {
-  const fences = parts.flatMap(part => part.kind === 'code' ? [part.code] : [])
+  const fences = parts.flatMap(part => part.kind === 'code' ? [commandsOf(part.lang, part.code)] : [])
   return Promise.all(fences.map((code, n) =>
     code.trim() === '' ? null : copyButton($, e, () => Promise.resolve(code), `${e.requestId}:code${n}`, `code${n}`, true)))
 }

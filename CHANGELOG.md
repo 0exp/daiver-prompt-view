@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.69.0] - 2026-12-09
+
+### Added
+
+- A code block's copy button copies a console example as commands ready to run: in a shell block written as a session, with `$ ` or `% ` before each command, it copies the commands alone, without the prompts and the output between them; a command continued with a trailing `\` is kept whole.
+
 ## [1.68.0] - 2026-12-09
 
 ### Added

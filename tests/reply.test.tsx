@@ -120,18 +120,22 @@ test("a table in a code fence, a summary, or another surface is left to the engi
 test("a reply's code fences are parts of their own: their lines, the fence's indent dropped, a table inside kept", () => {
   expect(partsOf('Intro\n\n```sh\nls\n```\n\nOutro')).toEqual([
     { kind: 'text', text: 'Intro' },
-    { kind: 'code', text: '```sh\nls\n```', code: 'ls' },
+    { kind: 'code', text: '```sh\nls\n```', code: 'ls', lang: 'sh' },
     { kind: 'text', text: 'Outro' },
   ])
   // a longer fence closes only on as long a mark of its own kind
-  expect(partsOf('````\n```\nx\n~~~\n````')).toEqual([{ kind: 'code', text: '````\n```\nx\n~~~\n````', code: '```\nx\n~~~' }])
+  expect(partsOf('````\n```\nx\n~~~\n````')).toEqual([{ kind: 'code', text: '````\n```\nx\n~~~\n````', code: '```\nx\n~~~', lang: '' }])
   // indented under a list item
   expect(partsOf('1. Run:\n   ```\n   make\n     all\n   ```')).toEqual([
     { kind: 'text', text: '1. Run:' },
-    { kind: 'code', text: '```\nmake\n  all\n```', code: 'make\n  all' },
+    { kind: 'code', text: '```\nmake\n  all\n```', code: 'make\n  all', lang: '' },
   ])
   // not closed yet (still streaming): to the end
-  expect(partsOf('Go:\n```js\nlet a')).toEqual([{ kind: 'text', text: 'Go:' }, { kind: 'code', text: '```js\nlet a', code: 'let a' }])
+  expect(partsOf('Go:\n```js\nlet a')).toEqual([{ kind: 'text', text: 'Go:' }, { kind: 'code', text: '```js\nlet a', code: 'let a', lang: 'js' }])
   // a table inside a fence stays code
   expect(partsOf('```\n| a | b |\n| - | - |\n```').map(part => part.kind)).toEqual(['code'])
+})
+
+test("a fence's language: the info string's first word, lowercased", () => {
+  expect(partsOf('```Bash title="x"\nls\n```')).toEqual([{ kind: 'code', text: '```Bash title="x"\nls\n```', code: 'ls', lang: 'bash' }])
 })
