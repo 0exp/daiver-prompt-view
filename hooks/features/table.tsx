@@ -206,7 +206,7 @@ export function drawTable(t: Els, table: Table) {
 // a reply block drawn by the mod: the bullet that opens a reply, then each run
 // of text as the engine's markdown, each table as above, and each code fence
 // as the engine's markdown with its copy button (`buttons`, one per fence in
-// order, null where none is drawn) in a column of its own at the right, so it
+// order, null where none is drawn) in a column of its own at the left, so it
 // never covers the code
 export function drawReply(t: Els, parts: Part[], isFirstOfReply: boolean, buttons: unknown[] = []) {
   const { Box, Text, Markdown } = t
@@ -216,11 +216,11 @@ export function drawReply(t: Els, parts: Part[], isFirstOfReply: boolean, button
     if (button === null) return <Markdown text={text} />
     return (
       <Box flexDirection="row">
+        <Box flexShrink={0} marginRight={1}>
+          {button as never}
+        </Box>
         <Box flexDirection="column" flexGrow={1} flexShrink={1}>
           <Markdown text={text} />
-        </Box>
-        <Box flexShrink={0} marginLeft={1}>
-          {button as never}
         </Box>
       </Box>
     )

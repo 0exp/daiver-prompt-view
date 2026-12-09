@@ -4,7 +4,7 @@
 // A tool call copies as the call and its result (`toolText`). It stands one
 // column in from the border (`COPY_RIGHT`), not pressed against it: offsets
 // of -1 put it outside the frame, where nothing showed on screen.
-// A code fence in a reply has a `⧉` of its own, at its right, that copies the
+// A code fence in a reply has a `⧉` of its own, at its left, that copies the
 // fence's lines alone (`codeButtons`); a shell session's, its commands alone
 // (`commandsOf`). A press shows `✓` there for a moment. Drawn in the
 // fullscreen terminal alone, the one that takes clicks; on a desktop surface and

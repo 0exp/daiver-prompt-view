@@ -188,6 +188,20 @@ test("a reply's code fence has a copy button of its own, copying its lines alone
     expect(button?.props).toMatchObject({ label: COPY_GLYPH, plain: true, dimColor: true })
   }
   expect((await ui.find({ type: 'Markdown', text: '```sh\nnpm install\nnpm test\n```' }))).toBeDefined()
+  // the button's column at the block's left, the code at its right
+  const nodes = (n: unknown, found: { type: string; props: Record<string, unknown>; children?: unknown[] }[] = []) => {
+    if (typeof n !== 'object' || n === null) return found
+    const node = n as { type: string; props: Record<string, unknown>; children?: unknown[] }
+    found.push(node)
+    for (const child of node.children ?? []) nodes(child, found)
+    return found
+  }
+  const row = nodes(await ui.drawn()).filter(n => n.type === 'Box' && n.props.flexDirection === 'row'
+    && nodes(n).some(m => m.type === 'Button' && m.props.key === 'code0') && nodes(n).some(m => m.type === 'Markdown')).at(-1)!
+  const [first, second] = row.children as unknown[]
+  expect(nodes(first).some(m => m.type === 'Button' && m.props.key === 'code0')).toBe(true)
+  expect((first as { props: Record<string, unknown> }).props.marginRight).toBe(1)
+  expect(nodes(second).some(m => m.type === 'Markdown')).toBe(true)
 
   await ui.press({ key: 'code0' })
   expect(copied.at(-1)).toBe('npm install\nnpm test')

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.69.1] - 2026-12-09
+
+### Changed
+
+- A code block's copy button stands at the block's left, beside its first line, instead of at its right.
+
 ## [1.69.0] - 2026-12-09
 
 ### Added

@@ -212,8 +212,8 @@ its markdown as written, with nothing of the frame:
 For a moment after the click the corner shows `✓`. On the main screen, which
 takes no clicks, and with the frames hidden there is no button.
 
-Each code block in Claude's reply has a `⧉` of its own, at its right, in a
-column beside the code, so it never covers a line. A click copies that block's
+Each code block in Claude's reply has a `⧉` of its own, at its left, in a
+column beside the code's first line, so it never covers a line. A click copies that block's
 code alone, without the fence and the language name; the reply's corner still
 copies the whole reply:
 
