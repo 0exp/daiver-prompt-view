@@ -73,6 +73,7 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
   const provider = { plugin: 'daiver-prompt-view', tier: 'user' } as const
   on('config.list', $ => ({
     value: (!configRows ? [] : [
+      { key: `${$.plugin.name}.clodikStyle`, label: "Clawd's style", kind: 'choice', value: 'text', provider, isLocked: false },
       { key: `${$.plugin.name}.clodikAnimate`, label: 'Animate Clawd always', kind: 'boolean', value: false, provider, isLocked: false },
       { key: `${$.plugin.name}.clodikAnimation`, label: "Clawd's animation", kind: 'choice', value: 'matrix', provider, isLocked: false },
       { key: `${$.plugin.name}.theme`, label: 'Color theme', kind: 'choice', value: 'default', provider, isLocked: false },

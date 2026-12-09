@@ -1,6 +1,6 @@
 {
   "name": "daiver-prompt-view",
-  "version": "1.69.1",
+  "version": "1.70.0",
   "description": "A Claude Code mod that shows what your session is doing: a status line under the prompt with live agents, usage limits and git state, a framed chat with copy buttons, and a pane with your prompt history",
   "author": {
     "name": "Rustam Ibragimov",
@@ -115,6 +115,16 @@
       "title": "Show Clawd",
       "description": "Clawd, Claude's mascot, at the right edge of the status line, animated while Claude Code is busy",
       "default": true
+    },
+    "clodikStyle": {
+      "type": "string",
+      "title": "Clawd's style",
+      "description": "How Clawd is drawn: text (glyphs at the status line's right edge, a frame a second) or sprite (a sprite of pixels at the right end of the row above the prompt, ten frames a second, in the terminal; the status line then leaves him out) (also /daiver-prompt-view:clodik:style <text|sprite>)",
+      "default": "text",
+      "options": [
+        "text",
+        "sprite"
+      ]
     },
     "clodikAnimate": {
       "type": "boolean",

@@ -7,7 +7,9 @@
 // the current one marked: a press sets the theme, as view:theme does, no key
 // of its own; drawn while the `themeButtons` option is on, off by default
 // (`chat:show-theme-buttons`). The row itself is the
-// `buttons` option, on by default (`chat:show-buttons`); it yields to a survey
+// `buttons` option, on by default (`chat:show-buttons`); it yields to a survey.
+// With the clodikStyle option's `sprite`, Clawd stands at the row's right end
+// (sprite.tsx), on the terminal, with or without the buttons
 import type { EngineInterface, On } from 'claude-code'
 import { command, failed } from '../shared/commands'
 import { config, frameStyle } from '../shared/config'
@@ -15,6 +17,7 @@ import { setOption } from '../shared/options'
 import { hexOf, THEME_NAMES, THEMES } from '../shared/themes'
 import { setFrames } from './chat'
 import { show } from './history'
+import { isSprite, noteSpriteSite, SPRITE_COLUMNS, SPRITE_KEY, SPRITE_ROWS } from './sprite'
 import { setTheme } from './view'
 
 export const BUTTONS = command('chat', 'show-buttons')
@@ -72,10 +75,12 @@ export function registerButtons(on: On) {
     .catch(($, e, next) => failed(next.error.message ?? next.error.kind))
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (!config.buttons || e.props.hasSurvey) return next(e)
+    const withSprite = isSprite() && e.surface === 'terminal'
+
+    if (e.props.hasSurvey || (!config.buttons && !withSprite)) return next(e)
 
     const { Box, Button, Text } = $.ui.resolve(e)
-    band.drawn += 1
+    if (config.buttons) band.drawn += 1
     // every button in the theme's buttons color, on and off alike: the label says which;
     // dimColor dims the brackets Claude Code draws around it, which take no color of their own
     const color = hexOf(THEMES[config.theme]!.buttons)
@@ -88,7 +93,7 @@ export function registerButtons(on: On) {
       ? { borderStyle: frameStyle(), borderColor: hexOf(theme.buttonsFrame), paddingX: 1, hover: { borderColor: hexOf(theme.buttonsFrameHover) } }
       : {}
 
-    return (
+    const buttons = !config.buttons ? null : (
       <Box key="buttons-row" flexDirection="row" {...frame}>
         <Button key="borders" hotkey="b" label={borders} dimColor onPress={() => void pressBorders($).catch(() => undefined)}>
           <Text color={color}>{borders}</Text>
@@ -106,6 +111,20 @@ export function registerButtons(on: On) {
             </Button>,
           ]
         })}
+      </Box>
+    )
+
+    if (!withSprite || e.surface !== 'terminal') return buttons ?? next(e)
+
+    // Clawd at the row's right end, the buttons (if any) at its left, both on its foot
+    const { Raster } = $.ui.resolve(e)
+
+    return (
+      <Box key="clawd-row" flexDirection="row" alignItems="flex-end" justifyContent="space-between" width={e.props.bodyColumns}>
+        {buttons ?? <Box key="no-buttons" />}
+        <Box key="clawd-box" flexShrink={0}>
+          <Raster key={SPRITE_KEY} columns={SPRITE_COLUMNS} rows={SPRITE_ROWS} cells={noteSpriteSite(e.requestId)} />
+        </Box>
       </Box>
     )
   }).catch(($, e, next) => next(e))

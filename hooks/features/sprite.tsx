@@ -1,0 +1,355 @@
+// sprite: Clawd as a sprite of pixels in the mod's row above the prompt, the
+// clodikStyle option's `sprite`: a Raster of 11 x 4 cells, each cell four
+// pixels (its quadrants) in up to two colors, so 22 x 8 pixels, Clawd 16 x 5 of
+// them. While Claude Code is busy (or always, with clodikAnimate) a timer
+// paints the next frame in place (`$.ui.blit`, no redraw) FPS times a second:
+// the clodikAnimation option's animation, or a new random one every few
+// seconds. The status line leaves its own Clawd out meanwhile (writeConfig)
+import type { EngineInterface } from 'claude-code'
+import { ANIMATIONS, config } from '../shared/config'
+import { THEMES } from '../shared/themes'
+import { isMainBusy } from './agents'
+
+export const SPRITE_COLUMNS = 11
+export const SPRITE_ROWS = 4
+export const SPRITE_KEY = 'clawd'
+export const FPS = 10
+const W = SPRITE_COLUMNS * 2
+const H = SPRITE_ROWS * 2
+// where a pose's top left pixel stands at rest: 3 pixels of room at each side,
+// 2 above his head for a jump, his rows on the cells' own (crisp, as the status
+// line draws him), the last pixel row free under his feet
+const OX = 3
+const OY = 2
+// a random animation plays this many frames before the next one
+const RANDOM_FRAMES = FPS * 8
+
+// a pixel of a pose: B his body, E an eye, L and R his arms, l and r his feet,
+// . none. Every pose is 16 wide; a taller one stands a row higher per extra row
+type Pose = readonly string[]
+const POSES = {
+  rest: [
+    '..BBBBBBBBBBBB..',
+    '..BBEBBBBBBEBB..',
+    'LLBBBBBBBBBBBBRR',
+    '..BBBBBBBBBBBB..',
+    '...l.l....r.r...',
+  ],
+  blink: [
+    '..BBBBBBBBBBBB..',
+    '..BBBBBBBBBBBB..',
+    'LLBBBBBBBBBBBBRR',
+    '..BBBBBBBBBBBB..',
+    '...l.l....r.r...',
+  ],
+  squash: [
+    '.BBBBBBBBBBBBBB.',
+    'LBBBEBBBBBBEBBBR',
+    '.BBBBBBBBBBBBBB.',
+    '..l.l......r.r..',
+  ],
+  stretch: [
+    '...BBBBBBBBBB...',
+    '...BBEBBBBEBB...',
+    '...BBBBBBBBBB...',
+    '.LLBBBBBBBBBBRR.',
+    '...BBBBBBBBBB...',
+    '....l.l..r.r....',
+  ],
+  cheer: [
+    'L..............R',
+    '.LBBBBBBBBBBBBR.',
+    '..BBEBBBBBBEBB..',
+    '..BBBBBBBBBBBB..',
+    '..BBBBBBBBBBBB..',
+    '...l.l....r.r...',
+  ],
+  wave: [
+    '...............R',
+    '..BBBBBBBBBBBBR.',
+    '..BBEBBBBBBEBB..',
+    'LLBBBBBBBBBBBB..',
+    '..BBBBBBBBBBBB..',
+    '...l.l....r.r...',
+  ],
+  waveDown: [
+    '..BBBBBBBBBBBB..',
+    '..BBEBBBBBBEBBRR',
+    'LLBBBBBBBBBBBB..',
+    '..BBBBBBBBBBBB..',
+    '...l.l....r.r...',
+  ],
+  tapLeft: [
+    '..BBBBBBBBBBBB..',
+    '..BBEBBBBBBEBB..',
+    'LLBBBBBBBBBBBBRR',
+    '..BBBBBBBBBBBB..',
+    '..l.l.....r.r...',
+  ],
+  tapRight: [
+    '..BBBBBBBBBBBB..',
+    '..BBEBBBBBBEBB..',
+    'LLBBBBBBBBBBBBRR',
+    '..BBBBBBBBBBBB..',
+    '...l.l.....r.r..',
+  ],
+} satisfies Record<string, Pose>
+type PoseName = keyof typeof POSES
+
+type Part = 'body' | 'eye'
+type Pixel = { x: number; y: number; part: Part }
+
+// a pose's pixels where it stands, moved by dx, dy from rest
+function pixelsOf(pose: Pose, dx = 0, dy = 0): Pixel[] {
+  const top = OY - (pose.length - POSES.rest.length) + dy
+  return pose.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === '.' ? [] : [{ x: OX + x + dx, y: top + y, part: ch === 'E' ? 'eye' as const : 'body' as const }])))
+}
+
+// a frame: the pixels each frame draws, in its colors
+type Frame = { pixels: Pixel[]; colors?: Map<number, number> }
+type Step = [pose: PoseName, dx?: number, dy?: number]
+
+// an animation made of poses, a step a frame
+const stepped = (steps: Step[]) => (f: number): Frame => {
+  const [pose, dx, dy] = steps[f % steps.length]!
+  return { pixels: pixelsOf(POSES[pose], dx, dy) }
+}
+
+const repeat = <T,>(n: number, items: T[]) => Array.from({ length: n }, () => items).flat()
+
+// a number from 0 to 1, the same for the same seed
+function noise(seed: number) {
+  let x = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b)
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35)
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296
+}
+
+// spin: his width scaled by the turn's cosine around his middle, the eyes
+// shown while he faces the front
+function spin(f: number): Frame {
+  const angle = (2 * Math.PI * (f % 16)) / 16
+  const scale = Math.cos(angle)
+  const middle = OX + 8
+  const pixels: Pixel[] = []
+
+  for (const p of pixelsOf(POSES.rest)) {
+    const a = middle + (p.x - middle) * scale
+    const b = middle + (p.x + 1 - middle) * scale
+    const from = Math.floor(Math.min(a, b))
+    const to = Math.max(from + 1, Math.ceil(Math.max(a, b)))
+    const part = p.part === 'eye' && scale < 0.3 ? 'body' : p.part
+    for (let x = from; x < to; x++) pixels.push({ x, y: p.y, part })
+  }
+
+  return { pixels }
+}
+
+// pixels: he falls apart, each pixel flying its own way, and comes together
+function scatter(f: number): Frame {
+  const frames = 24
+  const t = f % frames
+  const phase = Math.sin((Math.PI * t) / frames) ** 2
+
+  return {
+    pixels: pixelsOf(POSES.rest).map((p, i) => ({
+      ...p,
+      x: Math.round(p.x + (noise(i * 2) - 0.5) * 14 * phase),
+      y: Math.round(p.y + (noise(i * 2 + 1) - 0.7) * 10 * phase),
+    })),
+  }
+}
+
+// the matrix: he melts down column by column into the theme's rain, the rain
+// falls a while, then he rises back out of it
+function matrix(f: number, rain: number): Frame {
+  const melt = 10
+  const fall = 24
+  const t = f % (melt * 2 + fall)
+  const colors = new Map<number, number>()
+
+  if (t >= melt && t < melt + fall) {
+    const pixels: Pixel[] = []
+    for (let x = 0; x < W; x++) {
+      const speed = 0.5 + noise(x * 7) * 0.7
+      const head = Math.floor((t - melt) * speed + noise(x * 13) * (H + 6)) % (H + 6)
+      for (let k = 0; k < 4; k++) {
+        const y = head - k
+        if (y < 0 || y >= H) continue
+        pixels.push({ x, y, part: 'body' })
+        colors.set(y * W + x, shade(rain, [1, 0.6, 0.35, 0.18][k]!))
+      }
+    }
+    return { pixels, colors }
+  }
+
+  // melting (0 .. 1) or rising back (1 .. 0)
+  const k = t < melt ? t / melt : (melt * 2 + fall - t) / melt
+  const pixels: Pixel[] = []
+  for (const p of pixelsOf(POSES.rest)) {
+    const delay = noise(p.x * 31) * 0.5
+    const drop = Math.max(0, k - delay) / (1 - delay)
+    const y = Math.round(p.y + drop * drop * H)
+    if (y >= H) continue
+    pixels.push({ ...p, y, part: drop > 0 ? 'body' : p.part })
+    if (drop > 0) colors.set(y * W + p.x, drop > 0.5 ? rain : -2)
+  }
+  return { pixels, colors }
+}
+
+const ANIMATE: Record<string, (f: number, rain: number) => Frame> = {
+  jump: stepped([['rest'], ['squash'], ['rest', 0, -1], ['rest', 0, -2], ['rest', 0, -2], ['rest', 0, -1], ['rest'], ['squash'], ['rest'], ['rest']]),
+  spin,
+  sway: stepped([['rest'], ['rest', 1], ['rest', 2], ['rest', 3], ['rest', 2], ['rest', 1], ['rest'], ['rest', -1], ['rest', -2], ['rest', -3], ['rest', -2], ['rest', -1]]),
+  blink: stepped([...repeat(18, [['rest'] as Step]), ['blink'], ['blink'], ['rest'], ['rest'], ['blink'], ['blink']]),
+  cheer: stepped([['rest'], ['squash'], ['cheer'], ['cheer', 0, -1], ['cheer', 0, -1], ['cheer'], ['squash'], ['rest']]),
+  wave: stepped([...repeat(3, [['wave'], ['wave'], ['waveDown'], ['waveDown']] as Step[]), ['rest'], ['rest'], ['rest'], ['rest']]),
+  stretch: stepped([['rest'], ['squash'], ['squash'], ['rest'], ['stretch'], ['stretch'], ['stretch'], ['rest']]),
+  hop: stepped([['squash'], ['rest', 1, -1], ['rest', 2, -2], ['rest', 3, -1], ['squash', 3], ['rest', 3], ['squash', 3], ['rest', 2, -1], ['rest', 1, -2], ['rest', 0, -1], ['squash'], ['rest']]),
+  tap: stepped([['tapLeft'], ['tapLeft'], ['rest'], ['rest'], ['tapRight'], ['tapRight'], ['rest'], ['rest']]),
+  shiver: stepped([['rest', 1], ['rest', -1], ['rest', 1], ['rest', 0, 0], ['rest', -1], ['rest', 1], ['rest', -1], ['rest']]),
+  pixels: scatter,
+  matrix,
+}
+
+// an animation's name for frame f: the option's, or with random a new one
+// every RANDOM_FRAMES, never the same twice in a row
+export function animationAt(f: number) {
+  if (config.animation !== 'random') return config.animation
+  const names = ANIMATIONS.filter(name => name !== 'random')
+  const pick = (n: number) => Math.floor(noise(n) * names.length)
+  const n = Math.floor(f / RANDOM_FRAMES)
+  const k = pick(n) === pick(n - 1) ? (pick(n) + 1) % names.length : pick(n)
+  return names[k]!
+}
+
+const rgbOf = (params: string) => {
+  const m = /(?:^|;)38;2;(\d+);(\d+);(\d+)$/.exec(params)
+  return m === null ? 0xd77757 : (Number(m[1]) << 16) | (Number(m[2]) << 8) | Number(m[3])
+}
+
+// a color darkened to `k` of itself
+function shade(rgb: number, k: number) {
+  const c = (shift: number) => Math.round(((rgb >> shift) & 0xff) * k)
+  return (c(16) << 16) | (c(8) << 8) | c(0)
+}
+
+// a color halfway to another
+function mix(a: number, b: number) {
+  const c = (shift: number) => Math.round((((a >> shift) & 0xff) + ((b >> shift) & 0xff)) / 2)
+  return (c(16) << 16) | (c(8) << 8) | c(0)
+}
+
+const NONE = -1
+// the terminal's own color, as a Raster's cells name it
+const DEFAULT = 0x01000000
+// a cell's quadrants, by which of them are lit: top left 1, top right 2, bottom left 4, bottom right 8
+const QUADRANTS = [' ', '▘', '▝', '▀', '▖', '▌', '▞', '▛', '▗', '▚', '▐', '▜', '▄', '▙', '▟', '█']
+
+function distance(a: number, b: number) {
+  if (a === NONE || b === NONE) return a === b ? 0 : 1e9
+  const d = (shift: number) => ((a >> shift) & 0xff) - ((b >> shift) & 0xff)
+  return d(16) ** 2 + d(8) ** 2 + d(0) ** 2
+}
+
+// the canvas's pixels as a Raster's cells: each cell's four pixels in its two
+// most frequent colors (none, the terminal's background, counts as one), a
+// third one taking the nearer of them; packed as RasterProps says
+export function cellsOf(canvas: Int32Array) {
+  const words = new Uint32Array(SPRITE_COLUMNS * SPRITE_ROWS * 3)
+
+  for (let row = 0; row < SPRITE_ROWS; row++) {
+    for (let col = 0; col < SPRITE_COLUMNS; col++) {
+      const at = (dx: number, dy: number) => canvas[(row * 2 + dy) * W + col * 2 + dx]!
+      const quads = [at(0, 0), at(1, 0), at(0, 1), at(1, 1)]
+      const counts = new Map<number, number>()
+      for (const q of quads) counts.set(q, (counts.get(q) ?? 0) + 1)
+      const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([color]) => color)
+      // the lit color is never none: with none among the two, it is the background
+      let fg = ranked[0]!
+      let bg = ranked[1] ?? NONE
+      if (fg === NONE) [fg, bg] = [bg, fg]
+      let mask = 0
+      quads.forEach((q, i) => {
+        if (fg !== NONE && distance(q, fg) <= distance(q, bg)) mask |= 1 << i
+      })
+      const i = (row * SPRITE_COLUMNS + col) * 3
+      words[i] = QUADRANTS[mask]!.codePointAt(0)!
+      words[i + 1] = fg === NONE ? DEFAULT : fg
+      words[i + 2] = bg === NONE ? DEFAULT : bg
+    }
+  }
+
+  return base64(new Uint8Array(words.buffer))
+}
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
+// standard padded base64 (the module has no btoa)
+function base64(bytes: Uint8Array) {
+  let out = ''
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0)
+    out += ALPHABET[(n >> 18) & 63]! + ALPHABET[(n >> 12) & 63]!
+    out += i + 1 < bytes.length ? ALPHABET[(n >> 6) & 63]! : '='
+    out += i + 2 < bytes.length ? ALPHABET[n & 63]! : '='
+  }
+  return out
+}
+
+// frame f of the animation as a Raster's cells, in the theme's colors (its
+// welcome logo's Clawd and eyes, its matrix rain); idle, Clawd at rest
+export function frameCells(f: number | undefined) {
+  const theme = THEMES[config.theme]!
+  const body = rgbOf(theme.welcome.clawd)
+  const eye = rgbOf(theme.welcome.eyes)
+  const rain = rgbOf(theme.matrix)
+  const frame = f === undefined ? { pixels: pixelsOf(POSES.rest) } : ANIMATE[animationAt(f)]!(f, rain)
+  const canvas = new Int32Array(W * H).fill(NONE)
+
+  for (const p of frame.pixels) {
+    if (p.x < 0 || p.x >= W || p.y < 0 || p.y >= H) continue
+    const at = p.y * W + p.x
+    const color = frame.colors?.get(at)
+    canvas[at] = color === undefined ? (p.part === 'eye' ? eye : body) : color === -2 ? mix(body, rain) : color
+  }
+
+  return cellsOf(canvas)
+}
+
+// whether the sprite is drawn, and whether it moves now
+export const isSprite = () => config.clodik && config.clodikStyle === 'sprite'
+const isMoving = () => isSprite() && (config.animate || isMainBusy())
+
+// the band's requestId the sprite was last drawn under (blit names it), and
+// what the timer painted last: the frame's number, or rest
+const sprite = { requestId: undefined as string | undefined, frame: 0, painted: undefined as string | undefined }
+
+// the row's Raster, by the band's render hook (buttons.tsx): the frame it
+// stands at now, which the timer then repaints in place
+export function noteSpriteSite(requestId: string) {
+  sprite.requestId = requestId
+  sprite.painted = isMoving() ? `f${sprite.frame}` : 'rest'
+  return frameCells(isMoving() ? sprite.frame : undefined)
+}
+
+// on every session start (and so every reload): the timer that moves him
+export function startSprite($: EngineInterface) {
+  sprite.frame = 0
+  sprite.painted = undefined
+  $.clock.every(1000 / FPS, () => void paint($).catch(() => undefined))
+}
+
+async function paint($: EngineInterface) {
+  if (sprite.requestId === undefined || !isSprite()) return
+
+  const moving = isMoving()
+
+  if (moving) sprite.frame += 1
+
+  const painted = moving ? `f${sprite.frame}` : 'rest'
+
+  if (painted === sprite.painted) return
+
+  sprite.painted = painted
+  await $.ui.blit({ requestId: sprite.requestId, key: SPRITE_KEY, cells: frameCells(moving ? sprite.frame : undefined) })
+}

@@ -130,6 +130,23 @@ into the Matrix's rain of glyphs and back. By default it plays the Matrix
 (the `clodikAnimation` option); with `random`, a new random animation starts
 every 8 seconds. A frame per refresh.
 
+### Clawd as a sprite
+
+With `clodikStyle` set to `sprite` (`/daiver-prompt-view:clodik:style sprite`),
+Clawd leaves the status line and stands at the right end of the mod's row
+above the prompt, beside the buttons (or alone there, with the buttons hidden),
+as a sprite of pixels: 11 cells by 4, each cell four pixels in his theme's
+colors (the welcome logo's Clawd and eyes). He moves smoothly, ten frames a
+second, a pixel at a time: the same animations, by the same `clodikAnimation`
+and `clodikAnimate` options; `matrix` melts him into the theme's rain of
+falling pixels with fading trails. The sprite is drawn in the terminal alone;
+elsewhere the row has only its buttons.
+
+| `clodikStyle` | Where Clawd is | How he moves |
+| --- | --- | --- |
+| `text` (default) | at the status line's right edge, in glyphs | a frame a second |
+| `sprite` | at the right end of the row above the prompt, in pixels; the status line without him | ten frames a second, a pixel at a time |
+
 ## The welcome logo and the notice line
 
 The logo at the top of a session is drawn by the mod, line for line as Claude
@@ -324,6 +341,7 @@ after the command.
 | --- | --- | --- | --- |
 | `/daiver-prompt-view:clodik:animate` | `on`, `off`, or nothing | `off` | Animate Clawd all the time (`on`) or only while Claude Code is busy (`off`); with no argument, toggles |
 | `/daiver-prompt-view:clodik:animation` | an animation name, or nothing | `matrix` | Pick the animation Clawd plays; with no argument, shows the current one and the list |
+| `/daiver-prompt-view:clodik:style` | `text`, `sprite`, or nothing | `text` | Draw Clawd in the status line (`text`) or as a sprite of pixels above the prompt (`sprite`); with no argument, shows the current one and the list |
 | `/daiver-prompt-view:view:theme` | a theme name, or nothing | `default` | Pick the colors of every line (the agents line's included); with no argument, shows the current one and the list |
 | `/daiver-prompt-view:history:show` | `on`, `off`, or nothing | `off` | Show (`on`) or hide (`off`) the pane with this session's prompts; with no argument, toggles |
 | `/daiver-prompt-view:toasts:show` | `on`, `off`, or nothing | `off` | Show (`on`) or hide (`off`) the toasts (`Task complete`, `/-Command complete`); with no argument, toggles |
@@ -381,6 +399,22 @@ Option `clodikAnimation` (Clawd's animation), default `matrix`.
 The animation plays while Clawd animates: while busy, or all the time with
 `clodik:animate on`.
 
+### `/daiver-prompt-view:clodik:style [text|sprite]`
+
+Option `clodikStyle` (Clawd's style), default `text`.
+
+| Value | Clawd |
+| --- | --- |
+| `text` (default) | glyphs at the status line's right edge, a frame a second |
+| `sprite` | a sprite of pixels at the right end of the row above the prompt, ten frames a second, in the terminal; the status line leaves him out |
+
+| Usage | Result |
+| --- | --- |
+| `/daiver-prompt-view:clodik:style sprite` | Clawd moves above the prompt: `Clawd is now a sprite above the prompt.` |
+| `/daiver-prompt-view:clodik:style text` | back to the status line: `Clawd is now drawn in the status line.` |
+| `/daiver-prompt-view:clodik:style` | shows the current one: `Clawd's style: text (one of text, sprite)` |
+| `/daiver-prompt-view:clodik:style gif` | nothing changes: `Usage: /daiver-prompt-view:clodik:style [text\|sprite]` |
+
 ### `/daiver-prompt-view:view:theme [name]`
 
 Option `theme` (Color theme), default `default`.
@@ -420,6 +454,7 @@ Every option is in `/config`, or in `~/.claude/settings.json` under
 | `themeButtons` | Show the theme buttons | boolean | `false` | `true`, `false` | `chat:show-theme-buttons` |
 | `borderStyle` | Frame style | choice | `dashed` | `dashed`, `line` | `chat:border-style` |
 | `clodik` | Show Clawd | boolean | `true` | `true`, `false` | (none) |
+| `clodikStyle` | Clawd's style | choice | `text` | `text`, `sprite` | `clodik:style` |
 | `clodikAnimate` | Animate Clawd always | boolean | `false` | `true`, `false` | `clodik:animate` |
 | `clodikAnimation` | Clawd's animation | choice | `matrix` | `random`, `jump`, `spin`, `sway`, `blink`, `cheer`, `wave`, `stretch`, `hop`, `tap`, `shiver`, `pixels`, `matrix` | `clodik:animation` |
 | `theme` | Color theme | choice | `default` | `default`, `matrix`, `cyberpunk`, `pink`, `2077` | `view:theme` |
@@ -445,6 +480,7 @@ For example, in `~/.claude/settings.json`:
       "themeButtons":        false,
       "borderStyle":         "dashed",
       "clodik":              true,
+      "clodikStyle":         "sprite",
       "clodikAnimate":       false,
       "clodikAnimation":     "pixels",
       "theme":               "default",

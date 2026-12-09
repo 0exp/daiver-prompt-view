@@ -96,6 +96,8 @@ const tasks = new Map<string, Task>()
 let file: string | undefined
 // the main loop: its turn, and its tool calls in flight (parallel calls stack)
 let main: Main = 'idle'
+// whether the main loop is busy now, as the agents line says (Clawd's sprite moves then)
+export const isMainBusy = () => main !== 'idle'
 const mainTools: string[] = []
 // when the main loop left idle: the run time of the current prompt
 let mainSince: number | undefined

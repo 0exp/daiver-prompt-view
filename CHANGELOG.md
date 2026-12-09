@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.70.0] - 2026-12-10
+
+### Added
+
+- Clawd can be a sprite of pixels: with the new `clodikStyle` option set to `sprite` (or `/daiver-prompt-view:clodik:style sprite`) he stands at the right end of the row above the prompt, in the terminal, and moves smoothly, ten frames a second, a pixel at a time, playing the same animations in the theme's colors; the status line then leaves him out. `text`, the default, keeps him in the status line.
+
 ## [1.69.1] - 2026-12-09
 
 ### Changed

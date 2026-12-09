@@ -2,12 +2,12 @@
 // agents, usage bars, git state, Clawd) as one mod, a file per feature
 import type { Register } from 'claude-code'
 import { choiceRows } from './shared/commands'
-import { ANIMATIONS, BORDER_STYLES, config, HISTORY_MODES, loadConfig, STATUSLINE_VIEWS } from './shared/config'
+import { ANIMATIONS, BORDER_STYLES, CLODIK_STYLES, config, HISTORY_MODES, loadConfig, STATUSLINE_VIEWS } from './shared/config'
 import { THEME_NAMES } from './shared/themes'
 import { BORDER_STYLE, BORDERS, CHAT_BORDERS, registerChat, STATUSLINE_BORDERS } from './features/chat'
 import { BUTTONS, registerButtons, THEME_BUTTONS } from './features/buttons'
 import { forgetNotifiedTasks, registerAgents, startAgents } from './features/agents'
-import { ANIMATE, ANIMATION, registerClodik } from './features/clodik'
+import { ANIMATE, ANIMATION, registerClodik, STYLE } from './features/clodik'
 import { registerCommand } from './features/command'
 import { registerDoctor } from './features/doctor'
 import { collectCommand, collectPrompt, HISTORY, HISTORY_MODE, registerHistory, startHistory } from './features/history'
@@ -21,6 +21,7 @@ import { registerStatusline, startStatusline, USAGE, VIEW, WEEK_RESET } from './
 import { registerView, THEME } from './features/view'
 import { registerWelcome } from './features/welcome'
 import { startFable } from './features/fable'
+import { startSprite } from './features/sprite'
 
 export const register: Register = (on, options) => {
   loadConfig(options)
@@ -31,6 +32,7 @@ export const register: Register = (on, options) => {
     await startAgents($)
     await startHistory($)
     startFable($)
+    startSprite($)
 
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -77,6 +79,7 @@ export const register: Register = (on, options) => {
     const rows = choiceRows(e, {
       [ANIMATE]: { values: ['on', 'off'], current: config.animate ? 'on' : 'off' },
       [ANIMATION]: { values: ANIMATIONS, current: config.animation },
+      [STYLE]: { values: CLODIK_STYLES, current: config.clodikStyle },
       [THEME]: { values: THEME_NAMES, current: config.theme },
       [HISTORY]: { values: ['on', 'off'], current: config.history ? 'on' : 'off' },
       [HISTORY_MODE]: { values: HISTORY_MODES, current: config.historyMode },
