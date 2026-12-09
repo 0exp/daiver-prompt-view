@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.71.0] - 2026-12-10
+
+### Added
+
+- The status line can be a panel above the prompt: the `panel` option and `/daiver-prompt-view:statusline:panel [on|off]` draw its lines, the same text, colors and view, in one frame with the sprite Clawd beside them, the buttons row over the panel in a frame of its own, and nothing under the prompt; off by default.
+- In the panel Clawd is always a sprite, whatever his style; with the panel off, his style holds again.
+- `/daiver-prompt-view:mod:doctor` has a `panel` line: the status line outputs the panel took, its draws and the width the status line is drawn for, so an empty panel shows where it stalls.
+
 ## [1.70.3] - 2026-12-10
 
 ### Changed

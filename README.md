@@ -142,7 +142,9 @@ and `clodikAnimate` options; `matrix` melts him into the theme's rain of
 falling pixels with fading trails, the rain thins out, and his pixels fall
 back into place. When Claude's turn ends, by its answer or an interruption,
 he is back at rest at once. The sprite is drawn in the terminal alone;
-elsewhere the row has only its buttons.
+elsewhere the row has only its buttons. While the status line is a panel above
+the prompt (the `panel` option), Clawd is a sprite in it whatever `clodikStyle`
+says; with the panel off, `text` puts him back in the status line.
 
 | `clodikStyle` | Where Clawd is | How he moves |
 | --- | --- | --- |
@@ -357,6 +359,7 @@ after the command.
 | `/daiver-prompt-view:mod:doctor` | nothing | (none) | Check what of the mod works in this session: the hooks a plugin above may pass by and which plugin does it, the status line padding, where auto memory is read from |
 | `/daiver-prompt-view:statusline:show-usage` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the session's tokens and cost at the end of the status line's first line; with no argument, toggles |
 | `/daiver-prompt-view:statusline:show-week-reset` | `on`, `off`, or nothing | `off` | Show (`on`) or hide (`off`) the weekly limit's reset date and time after its percentage in `lmt`'s brackets; with no argument, toggles |
+| `/daiver-prompt-view:statusline:panel` | `on`, `off`, or nothing | `off` | Draw the status line as a panel above the prompt, a sprite Clawd beside its lines, the buttons row over it in its own frame, nothing under the prompt (`on`), or under the prompt again (`off`); with no argument, toggles |
 | `/daiver-prompt-view:statusline:view` | `line-view`, `block-view`, or nothing | `line-view` | Draw the `ctx`, `lmt`, `rst` and `pch` bars on one line with no block around Clawd (`line-view`) or as a block between rules with Clawd in his own block (`block-view`); with no argument, shows the current one and the list |
 
 ### `/daiver-prompt-view:clodik:animate [on|off]`
@@ -410,11 +413,16 @@ Option `clodikStyle` (Clawd's style), default `text`.
 | `text` (default) | glyphs at the status line's right edge, a frame a second |
 | `sprite` | a sprite of pixels at the right end of the row above the prompt, ten frames a second, in the terminal; the status line leaves him out |
 
+With the status line as a panel (`statusline:panel on`), Clawd is a sprite in
+the panel whatever the style; the style is still saved and holds again once the
+panel is off.
+
 | Usage | Result |
 | --- | --- |
 | `/daiver-prompt-view:clodik:style sprite` | Clawd moves above the prompt: `Clawd is now a sprite above the prompt.` |
 | `/daiver-prompt-view:clodik:style text` | back to the status line: `Clawd is now drawn in the status line.` |
-| `/daiver-prompt-view:clodik:style` | shows the current one: `Clawd's style: text (one of text, sprite)` |
+| `/daiver-prompt-view:clodik:style text`, with the panel on | the style is saved, Clawd stays the panel's sprite: `Clawd's style is now text. While the status line is a panel, Clawd stays a sprite in it.` |
+| `/daiver-prompt-view:clodik:style` | shows the current one: `Clawd's style: text (one of text, sprite)`; with the panel on and the style `text`, followed by ` While the status line is a panel, Clawd stays a sprite in it.` |
 | `/daiver-prompt-view:clodik:style gif` | nothing changes: `Usage: /daiver-prompt-view:clodik:style [text\|sprite]` |
 
 ### `/daiver-prompt-view:view:theme [name]`
@@ -452,6 +460,7 @@ Every option is in `/config`, or in `~/.claude/settings.json` under
 | `statuslineUsage` | Show the session's tokens and cost | boolean | `true` | `true`, `false` | `statusline:show-usage` |
 | `statuslineWeekReset` | Show the weekly limit's reset date and time | boolean | `false` | `true`, `false` | `statusline:show-week-reset` |
 | `statuslineView` | Status line's usage bars | choice | `line-view` | `line-view`, `block-view` | `statusline:view` |
+| `panel` | Show the status line as a panel above the prompt | boolean | `false` | `true`, `false` | `statusline:panel` |
 | `buttons` | Show the buttons row | boolean | `true` | `true`, `false` | `chat:show-buttons` |
 | `themeButtons` | Show the theme buttons | boolean | `false` | `true`, `false` | `chat:show-theme-buttons` |
 | `borderStyle` | Frame style | choice | `dashed` | `dashed`, `line` | `chat:border-style` |
@@ -478,6 +487,7 @@ For example, in `~/.claude/settings.json`:
       "statuslineUsage":     true,
       "statuslineWeekReset": false,
       "statuslineView":      "line-view",
+      "panel":               false,
       "buttons":             true,
       "themeButtons":        false,
       "borderStyle":         "dashed",
@@ -739,12 +749,13 @@ transcript name it (the mod cannot see the plugins above it otherwise):
 | `padding` | the `statuslinePadding` option and the padding the status line is drawn with |
 | `buttons row` | how many times the mod drew the buttons row since it loaded and how often it was in the band Claude Code stacks: `never asked of the mod` (a plugin above answers the band over it), `the band's list never reached the mod` or `left out of the band's list` (a plugin above takes the row away), or `off` when the `buttons` option is; then whether the band is open (and how many rows it may take) or collapsed (ctrl+x ctrl+a opens it) |
 | `sprite` | `off` unless `clodikStyle` is `sprite`; then whether Clawd moves or rests, how long ago his timer last ticked, how many ticks, how many times the timer was started again after it stopped, and how many repaints were sent, taken, refused (the last reason), failed and are still waiting: a frozen sprite shows which of them stalls |
+| `panel` | `off` unless `panel` is on; then how many status line outputs the mod took, how many times the panel was drawn, the timer's ticks, how many outputs it handed to the panel, the width the status line is drawn for (`not yet written` until the panel is first drawn), and the last failure: an empty panel shows which step stalls |
 | `auto memory` | `on`, `off` or `?`, and where it was read from: the merged settings, the settings files, `CLAUDE_CODE_DISABLE_AUTO_MEMORY`, `/pause-memory`, or nothing |
 | `skipped by` | each plugin that sends the mod's hooks on past it, with those hooks, as Claude Code's notices say (it notices once a session for each hook); the mod cannot get past a plugin seated above it, whoever manages that plugin (an organization's admins for a managed one) can let the hooks through. `no plugin` when no notice came |
 
 | Usage | Result |
 | --- | --- |
-| `/daiver-prompt-view:mod:doctor` | the report, for example:<br>`daiver-prompt-view doctor`<br>`settings.read: answered by the mod (checked now): the padding option applies`<br>`prompt.section: ran 3 times; it tells a session whose auto memory is blocked`<br>`prompt.compose: ran 3 times; it gives a fork's line on the agents line the session's output style`<br>`classic.Stop: ran 3 times; it drops finished shells and monitors from the agents line`<br>`padding: statuslinePadding -1, drawn -1`<br>`buttons row: drawn 12 times, in the band's list 12 of 12 times; the band open, 20 rows`<br>`sprite: off (clodikStyle text)`<br>`auto memory: on, from the merged settings`<br>`skipped by: no plugin, as Claude Code's notices in this session's transcript say` |
+| `/daiver-prompt-view:mod:doctor` | the report, for example:<br>`daiver-prompt-view doctor`<br>`settings.read: answered by the mod (checked now): the padding option applies`<br>`prompt.section: ran 3 times; it tells a session whose auto memory is blocked`<br>`prompt.compose: ran 3 times; it gives a fork's line on the agents line the session's output style`<br>`classic.Stop: ran 3 times; it drops finished shells and monitors from the agents line`<br>`padding: statuslinePadding -1, drawn -1`<br>`buttons row: drawn 12 times, in the band's list 12 of 12 times; the band open, 20 rows`<br>`sprite: off (clodikStyle text)`<br>`panel: off`<br>`auto memory: on, from the merged settings`<br>`skipped by: no plugin, as Claude Code's notices in this session's transcript say` |
 | `/daiver-prompt-view:mod:doctor`, under a plugin that skips some hooks | for example:<br>`settings.read: passed on past the mod by "cc-plugin-sec-default" (checked now): the padding option cannot apply, the frame follows settings.json`<br>`prompt.section: skipped: "cc-plugin-sec-default" runs first and sends it on past the mod; it tells a session whose auto memory is blocked`<br>…<br>`skipped by: "cc-plugin-sec-default" (settings.read, prompt.section, classic.Stop, prompt.compose), as Claude Code's notices in this session's transcript say; the mod cannot get past a plugin seated above it, whoever manages that plugin (your organization's admins for a managed one) can let these hooks through` |
 | `/daiver-prompt-view:mod:doctor now` | nothing is checked: `Usage: /daiver-prompt-view:mod:doctor` |
 
@@ -819,6 +830,51 @@ sets how the status line draws the `ctx`, `lmt`, `rst` and `pch` bars.
 | `/daiver-prompt-view:statusline:view block-view` | `The usage bars are now drawn as block-view.` |
 | `/daiver-prompt-view:statusline:view` | shows the current one: `Usage bars: line-view (one of line-view, block-view)` |
 | `/daiver-prompt-view:statusline:view grid` | nothing changes: `Usage: /daiver-prompt-view:statusline:view [line-view\|block-view]` |
+
+### `/daiver-prompt-view:statusline:panel [on|off]`
+
+Option `panel` (Show the status line as a panel above the prompt), default
+`off`. It moves the whole status line above the prompt, under the buttons
+row.
+
+| Value | Effect |
+| --- | --- |
+| `off` (default) | the status line under the prompt, as it always was; the buttons row and a sprite Clawd above the prompt |
+| `on` | one panel above the prompt, in the status line's frame: its lines (the same text, colors and view) and Clawd as a sprite at the right beside them, whatever `clodikStyle` says; the buttons row over the panel, in a frame of its own (the theme's buttons frame color), as wide as the panel; nothing under the prompt |
+
+`on` (Clawd is always a sprite in the panel):
+
+```
+╭╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╮
+╎ [▣ borders: on] [≡ history: off]                                                   ╎
+╰╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╯
+╭╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╮
+╎ Opus 5.5 -> [demo] (sid:419e75ee) <stime:1h23m> <in:1.2M·out:85k·cost…             ╎
+╎ ⚙ main:idle │ agents:0 (sub:0 sh:0 mon:0) -> pending:0 running:0 …       ▐▛███▜▌   ╎
+╎ ctx ███░░░░░░░ 37% (74k/200k) | lmt ████░░░░░░ 43% | rst ██████░░░░ 1…  ▝▜█████▛▘  ╎
+╎  (08d3788a) main [+#?] +12/-3 | ~/Projects/demo                           ▘▘ ▝▝    ╎
+╰╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╯
+> █
+```
+
+Every other option works in the panel as under the prompt: the views, the
+themes, `statuslineUsage`, `buttons` (no buttons row when off), `borders` and
+`statuslineBorders` (no panel frame when either is off; `borders` off takes the
+buttons' frame away too) and `borderStyle`. Clawd is
+a sprite in the panel whatever `clodikStyle` says; the panel off, the option
+holds again. The panel works on the terminal; the status line still comes from
+the status line script, so the mod's `statusLine` must be set (see
+[Show it in the status line](#show-it-in-the-status-line)). Like the buttons
+row, the panel makes way for a survey, and Claude Code's `[-]` (ctrl+x ctrl+a)
+collapses it. A status line an organization sets for everyone stays under the
+prompt.
+
+| Usage | Result |
+| --- | --- |
+| `/daiver-prompt-view:statusline:panel on` | `The status line is now a panel above the prompt.` |
+| `/daiver-prompt-view:statusline:panel off` | `The status line is now under the prompt again.` |
+| `/daiver-prompt-view:statusline:panel` | toggles: `The status line is now a panel above the prompt.` when it was under the prompt, `The status line is now under the prompt again.` when it was a panel |
+| `/daiver-prompt-view:statusline:panel maybe` | nothing changes: `Usage: /daiver-prompt-view:statusline:panel [on\|off]` |
 
 ### `/daiver-prompt-view:chat:border-style [dashed|line]`
 

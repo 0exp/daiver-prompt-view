@@ -9,6 +9,9 @@ export const ANIMATIONS = ['random', 'jump', 'spin', 'sway', 'blink', 'cheer', '
 // line, glyphs a frame a second; `sprite` a sprite of pixels in the mod's row
 // above the prompt, ten frames a second, the status line without him
 export const CLODIK_STYLES = ['text', 'sprite']
+// the style Clawd is drawn in now: always the sprite while the status line is
+// the panel above the prompt (the `panel` option), else the clodikStyle option
+export const clodikStyleNow = () => (config.panel ? 'sprite' : config.clodikStyle)
 
 // the frames' styles, as the borderStyle option names them, and the Box
 // border each one is drawn with: `dashed`, or `line` a solid one
@@ -46,7 +49,7 @@ export function activityLengthOf(value: unknown) {
 
 // the options the status line script reads, from the plugin's userConfig;
 // a change in /config reloads the module, and session.start fires again
-export const config = { clodik: true, clodikStyle: 'text', animate: false, animation: 'matrix', theme: 'default', history: false, historyMode: 'fullstory', toasts: false, buttons: true, themeButtons: false, borders: true, chatBorders: true, statuslineBorders: true, usage: true, weekReset: false, view: 'line-view', borderStyle: 'dashed', padding: PADDING.default, activityLength: ACTIVITY_LENGTH.default, drawnPadding: undefined as number | undefined }
+export const config = { clodik: true, clodikStyle: 'text', animate: false, animation: 'matrix', theme: 'default', history: false, historyMode: 'fullstory', toasts: false, buttons: true, themeButtons: false, borders: true, chatBorders: true, statuslineBorders: true, usage: true, weekReset: false, view: 'line-view', panel: false, panelWidth: undefined as number | undefined, borderStyle: 'dashed', padding: PADDING.default, activityLength: ACTIVITY_LENGTH.default, drawnPadding: undefined as number | undefined }
 
 export function loadConfig(options: Record<string, unknown>) {
   config.clodik = options.clodik !== false
@@ -65,6 +68,7 @@ export function loadConfig(options: Record<string, unknown>) {
   config.usage = options.statuslineUsage !== false
   config.weekReset = options.statuslineWeekReset === true
   config.view = STATUSLINE_VIEWS.includes(String(options.statuslineView)) ? String(options.statuslineView) : 'line-view'
+  config.panel = options.panel === true
   config.borderStyle = BORDER_STYLES.includes(String(options.borderStyle)) ? String(options.borderStyle) : 'dashed'
   config.padding = paddingOf(options.statuslinePadding)
   config.activityLength = activityLengthOf(options.agentActivityLength)
@@ -76,7 +80,7 @@ function optionsOf(): Record<string, unknown> {
     clodik: config.clodik, clodikStyle: config.clodikStyle, clodikAnimate: config.animate, clodikAnimation: config.animation, theme: config.theme,
     history: config.history, toasts: config.toasts, buttons: config.buttons, themeButtons: config.themeButtons, historyMode: config.historyMode,
     borders: config.borders, chatBorders: config.chatBorders, statuslineBorders: config.statuslineBorders,
-    statuslineUsage: config.usage, statuslineWeekReset: config.weekReset, statuslineView: config.view, borderStyle: config.borderStyle, statuslinePadding: config.padding,
+    statuslineUsage: config.usage, statuslineWeekReset: config.weekReset, statuslineView: config.view, panel: config.panel, borderStyle: config.borderStyle, statuslinePadding: config.padding,
     agentActivityLength: config.activityLength,
   }
 }
@@ -106,7 +110,7 @@ export async function writeConfig($: EngineInterface) {
   const dir = await home($)
   const id = await $.session.id()
   // clodik: whether the status line draws Clawd: not while he is a sprite above the prompt
-  const text = `clodik=${config.clodik && config.clodikStyle !== 'sprite'}\nanimate=${config.animate}\nanimation=${config.animation}\ntheme=${config.theme}\nhistory=${config.history}\nborders=${config.borders}\nchatBorders=${config.chatBorders}\nstatuslineBorders=${config.statuslineBorders}\nborderStyle=${config.borderStyle}\npadding=${config.drawnPadding ?? config.padding}\nusage=${config.usage}\nweekReset=${config.weekReset}\nview=${config.view}\n`
+  const text = `clodik=${config.clodik && clodikStyleNow() !== 'sprite'}\nanimate=${config.animate}\nanimation=${config.animation}\ntheme=${config.theme}\nhistory=${config.history}\nborders=${config.borders}\nchatBorders=${config.chatBorders}\nstatuslineBorders=${config.statuslineBorders}\nborderStyle=${config.borderStyle}\npadding=${config.drawnPadding ?? config.padding}\nusage=${config.usage}\nweekReset=${config.weekReset}\nview=${config.view}\n${config.panel ? `panel=${config.panelWidth ?? 'auto'}\n` : ''}`
   const theme = themeShell(config.theme)
 
   await sync($, `${dir}/configs/${id}`, text)

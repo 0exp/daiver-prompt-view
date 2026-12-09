@@ -102,8 +102,9 @@ orange=$(esc "$c_orange")
 # usage (statusline:show-usage), weekReset (statusline:show-week-reset), borders and statuslineBorders
 # (chat:show-borders, chat:show-statusline-borders), borderStyle
 # (chat:border-style), clodik, animate and animation (clodik:*), padding, view
-# (statusline:view)
-o_usage='' o_wreset='' o_view='' o_borders='' o_slborders='' o_style='' o_clodik='' o_animate='' o_animation='' o_padding=''
+# (statusline:view), panel (statusline:panel: the width the panel above the
+# prompt draws these lines in)
+o_usage='' o_wreset='' o_view='' o_borders='' o_slborders='' o_style='' o_clodik='' o_animate='' o_animation='' o_padding='' o_panel=''
 cf="$mod/configs/$sidfull"
 [ -n "$sidfull" ] && [ -f "$cf" ] || cf="$mod/config"
 if [ -f "$cf" ]; then
@@ -119,6 +120,7 @@ if [ -f "$cf" ]; then
       animate=true) o_animate=true ;;
       animation=*) o_animation=${l#animation=} ;;
       padding=*) o_padding=${l#padding=} ;;
+      panel=*) o_panel=${l#panel=} ;;
     esac
   done < "$cf"
 fi
@@ -508,6 +510,15 @@ case "$COLUMNS" in '' | *[!0-9]*) ;; *) [ "$COLUMNS" -gt $((2 * pad + 13)) ] && 
 # drawn)
 framed=1
 [ "$o_borders" = false ] || [ "$o_slborders" = false ] && framed=0
+# the panel above the prompt (statusline:panel) draws these lines in its own
+# frame, `panel` columns wide: no frame here, and that width for the lines;
+# `auto` before the panel has said its width: the terminal's, less the indent
+# and the panel's frame and padding
+case "$o_panel" in
+  auto) framed=0; [ -n "$inner" ] && inner=$((inner - 2)) ;;
+  '' | *[!0-9]*) ;;
+  *) inner=$o_panel framed=0 ;;
+esac
 if [ "$o_style" = line ]; then
   fh='─' fv='│' ftl='╭' ftr='╮' fbl='╰' fbr='╯'
 else
@@ -645,7 +656,7 @@ fi
 # (busy Clawd moves every second, so it is drawn anew then); git is not in
 # the key, so the drawing is redone at least every 5 seconds
 SEP='--daiver-prompt-view--'
-key="$COLUMNS|$pad|$framed|$block|$o_style|$c_frame|$c_gray|$c_white|$c_sha|$c_branch|$c_flags|$c_added|$c_removed|$rawdir
+key="$COLUMNS|$inner|$pad|$framed|$block|$o_style|$c_frame|$c_gray|$c_white|$c_sha|$c_branch|$c_flags|$c_added|$c_removed|$rawdir
 $model
 $modes
 $agents$out

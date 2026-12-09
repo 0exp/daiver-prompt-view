@@ -1,6 +1,6 @@
 {
   "name": "daiver-prompt-view",
-  "version": "1.70.3",
+  "version": "1.71.0",
   "description": "A Claude Code mod that shows what your session is doing: a status line under the prompt with live agents, usage limits and git state, a framed chat with copy buttons, and a pane with your prompt history",
   "author": {
     "name": "Rustam Ibragimov",
@@ -48,6 +48,12 @@
         "block-view",
         "line-view"
       ]
+    },
+    "panel": {
+      "type": "boolean",
+      "title": "Show the status line as a panel above the prompt",
+      "description": "The status line's lines in a panel above the prompt, Clawd a sprite beside them, the buttons row over it in its own frame, and nothing under the prompt (also /daiver-prompt-view:statusline:panel [on|off])",
+      "default": false
     },
     "borderStyle": {
       "type": "string",

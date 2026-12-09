@@ -15,6 +15,7 @@ declare module 'claude-code' {
     // skip: how many of the newest messages the history pane scrolled past (its header stays)
     // subagentCalls: the tool_use ids of the calls subagents made, their rows drawn unframed
     // copied: a framed message whose text its corner button just copied, by the row's requestId
-    'daiver-prompt-view': { prompts: Shaped<Prompt[]>; answers: Shaped<Answer[]>; commands: Shaped<Ran[]>; skip: number; subagentCalls: string[]; copied: StateFamily<boolean> }
+    // statusText: the status line script's last output, drawn by the panel above the prompt
+    'daiver-prompt-view': { prompts: Shaped<Prompt[]>; answers: Shaped<Answer[]>; commands: Shaped<Ran[]>; skip: number; subagentCalls: string[]; copied: StateFamily<boolean>; statusText: string }
   }
 }

@@ -6,7 +6,7 @@
 // the clodikAnimation option's animation, or a new random one every few
 // seconds. The status line leaves its own Clawd out meanwhile (writeConfig)
 import type { EngineInterface } from 'claude-code'
-import { ANIMATIONS, config } from '../shared/config'
+import { ANIMATIONS, clodikStyleNow, config } from '../shared/config'
 import { THEMES } from '../shared/themes'
 import { isMainBusy } from './agents'
 
@@ -331,8 +331,9 @@ export function frameCells(f: number | undefined) {
   return cellsOf(canvas)
 }
 
-// whether the sprite is drawn, and whether it moves now
-export const isSprite = () => config.clodik && config.clodikStyle === 'sprite'
+// whether the sprite is drawn (the clodikStyle option's `sprite`, or the panel
+// on), and whether it moves now
+export const isSprite = () => config.clodik && clodikStyleNow() === 'sprite'
 const isMoving = () => isSprite() && (config.animate || isMainBusy())
 
 // the band's requestId the sprite was last drawn under (blit names it), what

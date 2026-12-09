@@ -10,6 +10,9 @@ export const ANIMATE = command('clodik', 'animate')
 export const ANIMATION = command('clodik', 'animation')
 export const STYLE = command('clodik', 'style')
 
+// the panel draws Clawd as a sprite whatever his style: said when the style is text
+const PANEL_NOTE = ' While the status line is a panel, Clawd stays a sprite in it.'
+
 export function registerClodik(on: On) {
   // animate [on|off]: the clodikAnimate option, toggled when no argument
   on('command.run', { command: ANIMATE }, async ($, e) => {
@@ -49,7 +52,7 @@ export function registerClodik(on: On) {
   on('command.run', { command: STYLE }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
 
-    if (arg === '') return { text: `Clawd's style: ${config.clodikStyle} (one of ${CLODIK_STYLES.join(', ')})` }
+    if (arg === '') return { text: `Clawd's style: ${config.clodikStyle} (one of ${CLODIK_STYLES.join(', ')})${config.panel && config.clodikStyle !== 'sprite' ? PANEL_NOTE : ''}` }
     if (!CLODIK_STYLES.includes(arg)) return { text: `Usage: /${STYLE} [${CLODIK_STYLES.join('|')}]` }
 
     const deny = await setOption($, 'clodikStyle', arg)
@@ -60,6 +63,7 @@ export function registerClodik(on: On) {
     await writeConfig($)
     $.ui.invalidate('ui.render')
 
+    if (arg === 'text' && config.panel) return { text: `Clawd's style is now text.${PANEL_NOTE}` }
     return { text: arg === 'sprite' ? 'Clawd is now a sprite above the prompt.' : 'Clawd is now drawn in the status line.' }
   }).catch(($, e, next) => failed(next.error.message ?? next.error.kind))
 }

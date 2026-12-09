@@ -9,7 +9,9 @@
 // (`chat:show-theme-buttons`). The row itself is the
 // `buttons` option, on by default (`chat:show-buttons`); it yields to a survey.
 // With the clodikStyle option's `sprite`, Clawd stands at the row's right end
-// (sprite.tsx), on the terminal, with or without the buttons
+// (sprite.tsx), on the terminal, with or without the buttons. With the panel
+// option on (panel.tsx), the row is the status line's panel: its lines and the
+// sprite beside them in its frame, the buttons over it in a frame of their own
 import type { EngineInterface, On } from 'claude-code'
 import { command, failed } from '../shared/commands'
 import { config, frameStyle } from '../shared/config'
@@ -17,6 +19,7 @@ import { setOption } from '../shared/options'
 import { hexOf, THEME_NAMES, THEMES } from '../shared/themes'
 import { setFrames } from './chat'
 import { show } from './history'
+import { notePanelWidth, panelLines, spansOf } from './panel'
 import { isSprite, noteSpriteSite, SPRITE_COLUMNS, SPRITE_KEY, SPRITE_ROWS } from './sprite'
 import { setTheme } from './view'
 
@@ -76,8 +79,9 @@ export function registerButtons(on: On) {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const withSprite = isSprite() && e.surface === 'terminal'
+    const withPanel = config.panel && e.surface === 'terminal'
 
-    if (e.props.hasSurvey || (!config.buttons && !withSprite)) return next(e)
+    if (e.props.hasSurvey || (!config.buttons && !withSprite && !withPanel)) return next(e)
 
     const { Box, Button, Text } = $.ui.resolve(e)
     if (config.buttons) band.drawn += 1
@@ -87,14 +91,16 @@ export function registerButtons(on: On) {
     const borders = switchLabel('▣ borders', config.borders)
     const history = switchLabel('≡ history', config.history)
     // framed in the theme's buttonsFrame color while the frames are on, as every frame of the mod;
-    // lighter (buttonsFrameHover) while the pointer is over the row, back as it leaves
+    // lighter (buttonsFrameHover) while the pointer is over the row, back as it leaves;
+    // with the panel, a frame of their own over the panel's, as wide as it
     const theme = THEMES[config.theme]!
     const frame = config.borders
       ? { borderStyle: frameStyle(), borderColor: hexOf(theme.buttonsFrame), paddingX: 1, hover: { borderColor: hexOf(theme.buttonsFrameHover) } }
       : {}
+    const wide = withPanel ? { width: e.props.bodyColumns } : {}
 
     const buttons = !config.buttons ? null : (
-      <Box key="buttons-row" flexDirection="row" {...frame}>
+      <Box key="buttons-row" flexDirection="row" {...frame} {...wide}>
         <Button key="borders" hotkey="b" label={borders} dimColor onPress={() => void pressBorders($).catch(() => undefined)}>
           <Text color={color}>{borders}</Text>
         </Button>
@@ -113,6 +119,37 @@ export function registerButtons(on: On) {
         })}
       </Box>
     )
+
+    if (withPanel && e.surface === 'terminal') {
+      // the status line's lines, the sprite at their right: framed as the status
+      // line is (borders and statuslineBorders), in its frame color; the buttons
+      // over the panel, in their own frame; the script draws for the room the lines have
+      const { Raster } = $.ui.resolve(e)
+      const isFramed = config.borders && config.statuslineBorders
+      const box = isFramed ? { borderStyle: frameStyle(), borderColor: hexOf(theme.frame) } : {}
+      notePanelWidth(Math.max(20, e.props.bodyColumns - (isFramed ? 2 : 0) - 2 - (withSprite ? SPRITE_COLUMNS + 1 : 0)))
+      const lines = await panelLines($)
+
+      return (
+        <Box key="panel-band" flexDirection="column" width={e.props.bodyColumns}>
+          {buttons}
+          <Box key="panel" flexDirection="row" paddingX={1} width={e.props.bodyColumns} {...box}>
+            <Box key="panel-lines" flexDirection="column" flexGrow={1} flexShrink={1}>
+              {lines.map(line => (
+                <Text wrap="truncate-end">
+                  {line === '' ? ' ' : spansOf(line).map(({ text, ...style }) => <Text {...style}>{text}</Text>)}
+                </Text>
+              ))}
+            </Box>
+            {!withSprite ? null : (
+              <Box key="clawd-box" flexShrink={0} marginLeft={1}>
+                <Raster key={SPRITE_KEY} columns={SPRITE_COLUMNS} rows={SPRITE_ROWS} cells={noteSpriteSite(e.requestId)} />
+              </Box>
+            )}
+          </Box>
+        </Box>
+      )
+    }
 
     if (!withSprite || e.surface !== 'terminal') return buttons ?? next(e)
 

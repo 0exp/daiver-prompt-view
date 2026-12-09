@@ -22,6 +22,7 @@ import { registerView, THEME } from './features/view'
 import { registerWelcome } from './features/welcome'
 import { startFable } from './features/fable'
 import { startSprite } from './features/sprite'
+import { PANEL, registerPanel, startPanel } from './features/panel'
 
 export const register: Register = (on, options) => {
   loadConfig(options)
@@ -33,6 +34,7 @@ export const register: Register = (on, options) => {
     await startHistory($)
     startFable($)
     await startSprite($)
+    startPanel($)
 
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -73,6 +75,7 @@ export const register: Register = (on, options) => {
   registerChat(on)
   registerButtons(on)
   registerView(on)
+  registerPanel(on)
 
   // the commands' values in the prompt box's typeahead
   on('prompt.autocomplete', ($, e, next) => {
@@ -93,6 +96,7 @@ export const register: Register = (on, options) => {
       [USAGE]: { values: ['on', 'off'], current: config.usage ? 'on' : 'off' },
       [WEEK_RESET]: { values: ['on', 'off'], current: config.weekReset ? 'on' : 'off' },
       [VIEW]: { values: STATUSLINE_VIEWS, current: config.view },
+      [PANEL]: { values: ['on', 'off'], current: config.panel ? 'on' : 'off' },
     })
 
     if (rows.length === 0) return next(e)

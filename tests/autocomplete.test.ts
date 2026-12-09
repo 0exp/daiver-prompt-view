@@ -79,6 +79,14 @@ test('the typeahead offers each command its values', async ($, on) => {
     { text: 'on', description: '' },
     { text: 'off', description: 'current' },
   ])
+  expect(await rows('/daiver-prompt-view:statusline:p')).toEqual([
+    { text: '/daiver-prompt-view:statusline:panel on', description: '' },
+    { text: '/daiver-prompt-view:statusline:panel off', description: 'current' },
+  ])
+  expect(await rows('/daiver-prompt-view:statusline:panel o')).toEqual([
+    { text: 'on', description: '' },
+    { text: 'off', description: 'current' },
+  ])
   expect(await rows('/daiver-prompt-view:statusline:v')).toEqual([
     { text: '/daiver-prompt-view:statusline:view line-view', description: 'current' },
     { text: '/daiver-prompt-view:statusline:view block-view', description: '' },
