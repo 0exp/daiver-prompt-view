@@ -139,7 +139,9 @@ as a sprite of pixels: 11 cells by 4, each cell four pixels in his theme's
 colors (the welcome logo's Clawd and eyes). He moves smoothly, ten frames a
 second, a pixel at a time: the same animations, by the same `clodikAnimation`
 and `clodikAnimate` options; `matrix` melts him into the theme's rain of
-falling pixels with fading trails. The sprite is drawn in the terminal alone;
+falling pixels with fading trails, the rain thins out, and his pixels fall
+back into place. When Claude's turn ends, by its answer or an interruption,
+he is back at rest at once. The sprite is drawn in the terminal alone;
 elsewhere the row has only its buttons.
 
 | `clodikStyle` | Where Clawd is | How he moves |

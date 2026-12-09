@@ -97,7 +97,8 @@ const POSES = {
 type PoseName = keyof typeof POSES
 
 type Part = 'body' | 'eye'
-type Pixel = { x: number; y: number; part: Part }
+// color: its own, over the part's (the matrix rain, a pixel melting into it)
+type Pixel = { x: number; y: number; part: Part; color?: number }
 
 // a pose's pixels where it stands, moved by dx, dy from rest
 function pixelsOf(pose: Pose, dx = 0, dy = 0): Pixel[] {
@@ -105,8 +106,10 @@ function pixelsOf(pose: Pose, dx = 0, dy = 0): Pixel[] {
   return pose.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === '.' ? [] : [{ x: OX + x + dx, y: top + y, part: ch === 'E' ? 'eye' as const : 'body' as const }])))
 }
 
-// a frame: the pixels each frame draws, in its colors
-type Frame = { pixels: Pixel[]; colors?: Map<number, number> }
+// a frame: the pixels it draws, the later over the earlier
+type Frame = { pixels: Pixel[] }
+// the theme's colors a frame is drawn in
+type Paint = { body: number; eye: number; rain: number }
 type Step = [pose: PoseName, dx?: number, dy?: number]
 
 // an animation made of poses, a step a frame
@@ -159,44 +162,58 @@ function scatter(f: number): Frame {
   }
 }
 
-// the matrix: he melts down column by column into the theme's rain, the rain
-// falls a while, then he rises back out of it
-function matrix(f: number, rain: number): Frame {
-  const melt = 10
-  const fall = 24
-  const t = f % (melt * 2 + fall)
-  const colors = new Map<number, number>()
+// the matrix, a cycle of MATRIX.frames: he melts down column by column into
+// the theme's rain; the rain falls, a fading trail behind each drop, and thins
+// out as its columns stop dropping; his pixels then fall back from above and
+// land in place, lower rows first, the rain's color fading into his own, and
+// he stands still a moment before the next cycle
+const MATRIX = { melt: 10, rainFrom: 6, rainTo: 28, assemble: 26, frames: 52 }
+const TRAIL = [1, 0.6, 0.35, 0.18]
 
-  if (t >= melt && t < melt + fall) {
-    const pixels: Pixel[] = []
-    for (let x = 0; x < W; x++) {
-      const speed = 0.5 + noise(x * 7) * 0.7
-      const head = Math.floor((t - melt) * speed + noise(x * 13) * (H + 6)) % (H + 6)
-      for (let k = 0; k < 4; k++) {
-        const y = head - k
-        if (y < 0 || y >= H) continue
-        pixels.push({ x, y, part: 'body' })
-        colors.set(y * W + x, shade(rain, [1, 0.6, 0.35, 0.18][k]!))
-      }
-    }
-    return { pixels, colors }
-  }
-
-  // melting (0 .. 1) or rising back (1 .. 0)
-  const k = t < melt ? t / melt : (melt * 2 + fall - t) / melt
+function matrix(f: number, paint: Paint): Frame {
+  const t = f % MATRIX.frames
   const pixels: Pixel[] = []
-  for (const p of pixelsOf(POSES.rest)) {
-    const delay = noise(p.x * 31) * 0.5
-    const drop = Math.max(0, k - delay) / (1 - delay)
-    const y = Math.round(p.y + drop * drop * H)
-    if (y >= H) continue
-    pixels.push({ ...p, y, part: drop > 0 ? 'body' : p.part })
-    if (drop > 0) colors.set(y * W + p.x, drop > 0.5 ? rain : -2)
+  const fading = mix(paint.body, paint.rain)
+
+  // the rain: each column drops at its own speed and gaps, no new drop after rainTo
+  for (let x = 0; x < W; x++) {
+    const speed = 0.8 + noise(x * 7) * 0.6
+    const gap = (H + TRAIL.length) / speed
+    for (let s = MATRIX.rainFrom + noise(x * 13) * gap, n = 0; s < MATRIX.rainTo && s <= t; s += gap * (0.7 + noise(x * 17 + n) * 0.6), n++) {
+      const head = Math.floor((t - s) * speed)
+      TRAIL.forEach((k, i) => pixels.push({ x, y: head - i, part: 'body', color: shade(paint.rain, k) }))
+    }
   }
-  return { pixels, colors }
+
+  // melting: each column drips down after its own delay, turning to rain
+  if (t < MATRIX.melt) {
+    const k = t / MATRIX.melt
+    for (const p of pixelsOf(POSES.rest)) {
+      const delay = noise(p.x * 31) * 0.5
+      const drop = Math.max(0, k - delay) / (1 - delay)
+      pixels.push(drop === 0 ? p : { ...p, y: Math.round(p.y + drop * drop * H), part: 'body', color: drop > 0.5 ? paint.rain : fading })
+    }
+    return { pixels }
+  }
+
+  // landing: each pixel falls from above to its place, a short trail behind it
+  if (t >= MATRIX.assemble) {
+    for (const p of pixelsOf(POSES.rest)) {
+      const land = MATRIX.assemble + noise(p.x * 31) * 8 + (OY + 5 - p.y) * 0.8
+      if (t < land) {
+        const y = Math.round(p.y - (land - t) * 1.5)
+        TRAIL.slice(0, 3).forEach((k, i) => pixels.push({ x: p.x, y: y - i, part: 'body', color: shade(paint.rain, k) }))
+        continue
+      }
+      const age = t - land
+      pixels.push(age < 1 ? { ...p, part: 'body', color: paint.rain } : age < 3 ? { ...p, part: 'body', color: fading } : p)
+    }
+  }
+
+  return { pixels }
 }
 
-const ANIMATE: Record<string, (f: number, rain: number) => Frame> = {
+const ANIMATE: Record<string, (f: number, paint: Paint) => Frame> = {
   jump: stepped([['rest'], ['squash'], ['rest', 0, -1], ['rest', 0, -2], ['rest', 0, -2], ['rest', 0, -1], ['rest'], ['squash'], ['rest'], ['rest']]),
   spin,
   sway: stepped([['rest'], ['rest', 1], ['rest', 2], ['rest', 3], ['rest', 2], ['rest', 1], ['rest'], ['rest', -1], ['rest', -2], ['rest', -3], ['rest', -2], ['rest', -1]]),
@@ -297,20 +314,18 @@ function base64(bytes: Uint8Array) {
 }
 
 // frame f of the animation as a Raster's cells, in the theme's colors (its
-// welcome logo's Clawd and eyes, its matrix rain); idle, Clawd at rest
+// welcome logo's Clawd and eyes, its matrix rain); idle, Clawd at rest. With
+// random, each animation counts its frames from its own start
 export function frameCells(f: number | undefined) {
   const theme = THEMES[config.theme]!
-  const body = rgbOf(theme.welcome.clawd)
-  const eye = rgbOf(theme.welcome.eyes)
-  const rain = rgbOf(theme.matrix)
-  const frame = f === undefined ? { pixels: pixelsOf(POSES.rest) } : ANIMATE[animationAt(f)]!(f, rain)
+  const paint = { body: rgbOf(theme.welcome.clawd), eye: rgbOf(theme.welcome.eyes), rain: rgbOf(theme.matrix) }
+  const local = f === undefined ? 0 : config.animation === 'random' ? f % RANDOM_FRAMES : f
+  const frame = f === undefined ? { pixels: pixelsOf(POSES.rest) } : ANIMATE[animationAt(f)]!(local, paint)
   const canvas = new Int32Array(W * H).fill(NONE)
 
   for (const p of frame.pixels) {
     if (p.x < 0 || p.x >= W || p.y < 0 || p.y >= H) continue
-    const at = p.y * W + p.x
-    const color = frame.colors?.get(at)
-    canvas[at] = color === undefined ? (p.part === 'eye' ? eye : body) : color === -2 ? mix(body, rain) : color
+    canvas[p.y * W + p.x] = p.color ?? (p.part === 'eye' ? paint.eye : paint.body)
   }
 
   return cellsOf(canvas)
@@ -320,9 +335,16 @@ export function frameCells(f: number | undefined) {
 export const isSprite = () => config.clodik && config.clodikStyle === 'sprite'
 const isMoving = () => isSprite() && (config.animate || isMainBusy())
 
-// the band's requestId the sprite was last drawn under (blit names it), and
-// what the timer painted last: the frame's number, or rest
-const sprite = { requestId: undefined as string | undefined, frame: 0, painted: undefined as string | undefined }
+// the band's requestId the sprite was last drawn under (blit names it), what
+// was last painted there (the frame's number, or rest), the timer and when it
+// last ran
+const sprite = {
+  requestId: undefined as string | undefined,
+  frame: 0,
+  painted: undefined as string | undefined,
+  timer: undefined as { cancel: () => void } | undefined,
+  lastTick: 0,
+}
 
 // the row's Raster, by the band's render hook (buttons.tsx): the frame it
 // stands at now, which the timer then repaints in place
@@ -333,10 +355,39 @@ export function noteSpriteSite(requestId: string) {
 }
 
 // on every session start (and so every reload): the timer that moves him
-export function startSprite($: EngineInterface) {
+export async function startSprite($: EngineInterface) {
   sprite.frame = 0
   sprite.painted = undefined
-  $.clock.every(1000 / FPS, () => void paint($).catch(() => undefined))
+  await runTimer($)
+}
+
+// a new timer in place of the old one
+async function runTimer($: EngineInterface) {
+  sprite.timer?.cancel()
+  sprite.lastTick = await $.clock.now()
+  sprite.timer = $.clock.every(1000 / FPS, () => void tick($).catch(() => undefined))
+}
+
+async function tick($: EngineInterface) {
+  sprite.lastTick = await $.clock.now()
+  await paint($)
+}
+
+// a turn starts (agents.ts): a timer that stopped (a period refused ends it)
+// is started again
+export async function wakeSprite($: EngineInterface) {
+  if (!isSprite()) return
+  if ((await $.clock.now()) - sprite.lastTick > 2000) await runTimer($)
+}
+
+// the main loop's turn ended, by its answer or an interruption (agents.ts):
+// Clawd back at rest at once, not at the frame he was in, and his next
+// animation from its start
+export async function settleSprite($: EngineInterface) {
+  if (!isSprite() || config.animate) return
+  sprite.frame = config.animation === 'random' ? Math.ceil(sprite.frame / RANDOM_FRAMES) * RANDOM_FRAMES : 0
+  sprite.painted = undefined
+  await paint($)
 }
 
 async function paint($: EngineInterface) {
@@ -350,6 +401,8 @@ async function paint($: EngineInterface) {
 
   if (painted === sprite.painted) return
 
-  sprite.painted = painted
-  await $.ui.blit({ requestId: sprite.requestId, key: SPRITE_KEY, cells: frameCells(moving ? sprite.frame : undefined) })
+  // marked painted only once the blit is taken: a refused one (the row being
+  // drawn again) is tried again at the next tick
+  const result = await $.ui.blit({ requestId: sprite.requestId, key: SPRITE_KEY, cells: frameCells(moving ? sprite.frame : undefined) })
+  if (result.deny === undefined) sprite.painted = painted
 }

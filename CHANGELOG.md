@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.70.1] - 2026-12-10
+
+### Changed
+
+- The sprite's `matrix` animation ends smoothly: the rain thins out drop by drop, Clawd's pixels fall back from above and land in place, the rain's color fading into his own, and he stands still a moment before the next cycle.
+
+### Fixed
+
+- The sprite goes back to rest as soon as Claude's turn ends, an interrupted one too, instead of staying frozen mid-animation; the next turn plays its animation from the start.
+
 ## [1.70.0] - 2026-12-10
 
 ### Added

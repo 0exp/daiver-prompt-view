@@ -126,3 +126,65 @@ test('idle and not set to animate always, the sprite holds still', { options: { 
   expect(blits).toEqual([])
   await ui.unmount()
 })
+
+const turn = (fields: Record<string, unknown> = {}) =>
+  ({ answer: 'Done.', durationMs: 1200, isAborted: false, turnId: 't1', reason: 'answer', ...fields }) as const
+
+test('an interrupted turn puts Clawd back at rest at once, not at the frame he was in', { options: { clodikStyle: 'sprite', clodikAnimation: 'jump' } }, async ($, on) => {
+  world(on, { clock: false })
+  const clock = mock.clock(on)
+  const blits: string[] = []
+  on('ui.blit', ($, e) => {
+    if ('cells' in e) blits.push(glyphs(e.cells)[1]!)
+    return { value: {} }
+  })
+  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: '' }))
+
+  await $.session.start(start)
+  const ui = await $.ui.mount(BAND)
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  await clock.advance(200)
+  // mid-jump: a squash, then up a pixel
+  expect(blits).toEqual(['  ▄▄▄▄▄▄▄', ' ▗▟▙███▟▙▖'])
+
+  await $.turn.complete(turn({ reason: 'aborted', isAborted: true }))
+  expect(blits.at(-1)).toBe('  ▐▛███▜▌')
+  await clock.advance(1000)
+  expect(blits.length).toBe(3)
+
+  // the next turn plays the jump from its start
+  await $.turn.start({ text: 'again', turnId: 't2' })
+  await clock.advance(100)
+  expect(blits.at(-1)).toBe('  ▄▄▄▄▄▄▄')
+  await ui.unmount()
+})
+
+test('a refused repaint at rest is tried again at the next tick, so he never stays mid-animation', { options: { clodikStyle: 'sprite', clodikAnimation: 'jump' } }, async ($, on) => {
+  world(on, { clock: false })
+  const clock = mock.clock(on)
+  const blits: string[] = []
+  let refuse = false
+  on('ui.blit', ($, e) => {
+    if (refuse) {
+      refuse = false
+      return { value: { deny: 'the row is being drawn again' } }
+    }
+    if ('cells' in e) blits.push(glyphs(e.cells)[1]!)
+    return { value: {} }
+  })
+  on('turn.start', ($, e) => ({ turnId: e.turnId }))
+  on('turn.complete', () => ({ text: '' }))
+
+  await $.session.start(start)
+  const ui = await $.ui.mount(BAND)
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  await clock.advance(200)
+  refuse = true
+  await $.turn.complete(turn({ reason: 'aborted', isAborted: true }))
+  expect(blits.at(-1)).toBe(' ▗▟▙███▟▙▖')
+
+  await clock.advance(100)
+  expect(blits.at(-1)).toBe('  ▐▛███▜▌')
+  await ui.unmount()
+})

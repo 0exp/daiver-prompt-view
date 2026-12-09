@@ -8,6 +8,7 @@ import { markSeen } from '../shared/seen'
 import { sgr, THEMES } from '../shared/themes'
 import { toolLine } from './history'
 import { noteSubagentCalls } from './tool'
+import { settleSprite, wakeSprite } from './sprite'
 
 type State = 'pending' | 'running' | 'waiting' | 'idle'
 type Kind = 'agent' | 'shell' | 'monitor'
@@ -241,6 +242,7 @@ export function registerAgents(on: On) {
     main = 'thinking'
     mainTools.length = 0
     await refresh($)
+    await wakeSprite($)
 
     return next(e)
   }).catch(($, e, next) => next(e))
@@ -252,6 +254,7 @@ export function registerAgents(on: On) {
       mainTools.length = 0
       mainSince = undefined
       await refresh($)
+      await settleSprite($)
     }
 
     return next(e)

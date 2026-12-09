@@ -32,7 +32,7 @@ export const register: Register = (on, options) => {
     await startAgents($)
     await startHistory($)
     startFable($)
-    startSprite($)
+    await startSprite($)
 
     return next(e)
   }).catch(($, e, next) => next(e))
