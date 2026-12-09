@@ -346,6 +346,9 @@ const sprite = {
   lastTick: 0,
 }
 
+// what the timer and the repaints came to since the mod loaded, for mod:doctor
+export const spriteStats = { ticks: 0, sent: 0, taken: 0, refused: 0, failed: 0, pending: 0, restarts: 0, lastRefusal: '' }
+
 // the row's Raster, by the band's render hook (buttons.tsx): the frame it
 // stands at now, which the timer then repaints in place
 export function noteSpriteSite(requestId: string) {
@@ -369,15 +372,29 @@ async function runTimer($: EngineInterface) {
 }
 
 async function tick($: EngineInterface) {
+  spriteStats.ticks += 1
   sprite.lastTick = await $.clock.now()
   await paint($)
 }
 
-// a turn starts (agents.ts): a timer that stopped (a period refused ends it)
-// is started again
+// a turn starts, and every second (agents.ts): a timer that stopped (a period
+// refused ends it for good) is started again
 export async function wakeSprite($: EngineInterface) {
   if (!isSprite()) return
-  if ((await $.clock.now()) - sprite.lastTick > 2000) await runTimer($)
+  if ((await $.clock.now()) - sprite.lastTick <= 2000) return
+  spriteStats.restarts += 1
+  await runTimer($)
+}
+
+// the doctor's line on the sprite
+export async function spriteReport($: EngineInterface) {
+  if (!isSprite()) return `sprite: off (clodikStyle ${config.clodikStyle})`
+
+  const age = sprite.requestId === undefined ? 'never drawn in the band' : `last tick ${Math.round((await $.clock.now()) - sprite.lastTick)} ms ago`
+  const s = spriteStats
+  const refusal = s.lastRefusal === '' ? '' : ` (last: ${s.lastRefusal})`
+
+  return `sprite: ${isMoving() ? 'moving' : 'at rest'}, ${age}, ${s.ticks} ticks, timer restarted ${s.restarts}; repaints sent ${s.sent}, taken ${s.taken}, refused ${s.refused}${refusal}, failed ${s.failed}, waiting ${s.pending}`
 }
 
 // the main loop's turn ended, by its answer or an interruption (agents.ts):
@@ -403,6 +420,21 @@ async function paint($: EngineInterface) {
 
   // marked painted only once the blit is taken: a refused one (the row being
   // drawn again) is tried again at the next tick
-  const result = await $.ui.blit({ requestId: sprite.requestId, key: SPRITE_KEY, cells: frameCells(moving ? sprite.frame : undefined) })
-  if (result.deny === undefined) sprite.painted = painted
+  spriteStats.sent += 1
+  spriteStats.pending += 1
+  try {
+    const result = await $.ui.blit({ requestId: sprite.requestId, key: SPRITE_KEY, cells: frameCells(moving ? sprite.frame : undefined) })
+    if (result.deny === undefined) {
+      spriteStats.taken += 1
+      sprite.painted = painted
+    } else {
+      spriteStats.refused += 1
+      spriteStats.lastRefusal = result.deny
+    }
+  } catch (error) {
+    spriteStats.failed += 1
+    spriteStats.lastRefusal = String(error)
+  } finally {
+    spriteStats.pending -= 1
+  }
 }

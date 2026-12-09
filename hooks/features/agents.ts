@@ -218,7 +218,10 @@ export async function startAgents($: EngineInterface) {
   agentActivity.clear()
   await writeIdle($)
   await refresh($)
-  $.clock.every(1000, () => refresh($))
+  $.clock.every(1000, () => {
+    void refresh($)
+    void wakeSprite($).catch(() => undefined)
+  })
 }
 
 // a task notification's prompt ends the tasks it names (called from the one

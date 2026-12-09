@@ -188,3 +188,24 @@ test('a refused repaint at rest is tried again at the next tick, so he never sta
   expect(blits.at(-1)).toBe('  ▐▛███▜▌')
   await ui.unmount()
 })
+
+test("the doctor tells what the sprite's timer and repaints came to", { options: { clodikStyle: 'sprite', clodikAnimate: true, clodikAnimation: 'jump' } }, async ($, on) => {
+  world(on, { clock: false })
+  const clock = mock.clock(on)
+  let refuse = true
+  on('ui.blit', () => {
+    if (refuse) {
+      refuse = false
+      return { value: { deny: 'not mounted' } }
+    }
+    return { value: {} }
+  })
+
+  await $.session.start(start)
+  const ui = await $.ui.mount(BAND)
+  await clock.advance(300)
+
+  const line = (await $.command.run(run('mod:doctor'))).text!.split('\n').find(row => row.startsWith('sprite:'))
+  expect(line).toBe('sprite: moving, last tick 0 ms ago, 3 ticks, timer restarted 0; repaints sent 3, taken 2, refused 1 (last: not mounted), failed 0, waiting 0')
+  await ui.unmount()
+})

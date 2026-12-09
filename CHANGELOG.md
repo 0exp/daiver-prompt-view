@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.70.3] - 2026-12-10
+
+### Changed
+
+- `/daiver-prompt-view:mod:doctor` has a `sprite` line: whether the sprite Clawd moves, when his timer last ticked, and how many repaints were sent, taken, refused or are still waiting, so a frozen sprite shows where it stalls.
+
+### Fixed
+
+- A sprite Clawd whose animation stopped on its own starts moving again within a few seconds, without waiting for Claude's next turn.
+
 ## [1.70.2] - 2026-12-10
 
 ### Fixed
