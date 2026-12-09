@@ -482,7 +482,7 @@ For example, in `~/.claude/settings.json`:
       "themeButtons":        false,
       "borderStyle":         "dashed",
       "clodik":              true,
-      "clodikStyle":         "sprite",
+      "clodikStyle":         "text",
       "clodikAnimate":       false,
       "clodikAnimation":     "pixels",
       "theme":               "default",

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.70.2] - 2026-12-10
+
+### Fixed
+
+- The README's settings example shows Clawd's style at its default, `text`.
+
 ## [1.70.1] - 2026-12-10
 
 ### Changed
