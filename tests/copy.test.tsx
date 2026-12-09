@@ -147,3 +147,97 @@ test('no copy button with the frames off', { options: { borders: false } }, asyn
     await ui.unmount()
   }
 })
+
+const CODE = [
+  'Run this:',
+  '',
+  '```sh',
+  'npm install',
+  'npm test',
+  '```',
+  '',
+  'Then:',
+  '',
+  '~~~ts',
+  'const a = 1',
+  '~~~',
+].join('\n')
+
+test("a reply's code fence has a copy button of its own, copying its lines alone", async ($, on) => {
+  world(on, { clock: false })
+  const clock = mock.clock(on)
+  const copied: string[] = []
+  const engine: string[] = []
+  on('ui.copy', ($, e) => {
+    copied.push(e.text)
+    return { value: { isCopied: true } }
+  })
+  on('ui.render', ($, e) => {
+    engine.push(e.component)
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+
+  await $.session.start(start)
+
+  const ui = await $.ui.mount({ ...REPLY, props: { text: CODE, isFirstOfReply: true }, surface: 'terminal', viewport: FULLSCREEN })
+  // drawn by the mod: the fences as the engine's markdown, a button beside each, not over it
+  expect(engine).toEqual([])
+  for (const key of ['code0', 'code1']) {
+    const button = await ui.find({ type: 'Button', key })
+    expect(button?.props).toMatchObject({ label: COPY_GLYPH, plain: true, dimColor: true })
+  }
+  expect((await ui.find({ type: 'Markdown', text: '```sh\nnpm install\nnpm test\n```' }))).toBeDefined()
+
+  await ui.press({ key: 'code0' })
+  expect(copied.at(-1)).toBe('npm install\nnpm test')
+  await ui.redraw()
+  expect((await ui.find({ type: 'Button', key: 'code0' }))?.props.label).toBe(COPIED_GLYPH)
+  expect((await ui.find({ type: 'Button', key: 'code1' }))?.props.label).toBe(COPY_GLYPH)
+  await clock.advance(COPIED_MS)
+
+  await ui.press({ key: 'code1' })
+  expect(copied.at(-1)).toBe('const a = 1')
+  // the frame's corner still copies the whole block
+  await ui.press({ key: 'copy' })
+  expect(copied.at(-1)).toBe(CODE)
+  await clock.advance(COPIED_MS)
+  await ui.unmount()
+})
+
+test("off the fullscreen terminal a reply's code fences are left to the engine, with no buttons", async ($, on) => {
+  world(on)
+  const engine: string[] = []
+  on('ui.render', ($, e) => {
+    engine.push(e.surface)
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+
+  await $.session.start(start)
+
+  for (const view of [
+    { surface: 'terminal', viewport: { ...FULLSCREEN, isFullscreen: false } },
+    { surface: 'desktop', viewport: FULLSCREEN },
+  ] as const) {
+    const ui = await $.ui.mount({ ...REPLY, props: { text: CODE, isFirstOfReply: true }, ...view })
+    expect(await ui.find({ type: 'Button', key: 'code0' })).toBeUndefined()
+    expect(engine.at(-1)).toBe(view.surface)
+    await ui.unmount()
+  }
+})
+
+test('an empty code fence gets no button', async ($, on) => {
+  world(on)
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+
+  await $.session.start(start)
+
+  const ui = await $.ui.mount({ ...REPLY, props: { text: 'Look:\n\n```\n\n```', isFirstOfReply: true }, surface: 'terminal', viewport: FULLSCREEN })
+  expect(await ui.find({ type: 'Button', key: 'code0' })).toBeUndefined()
+  expect((await ui.find({ type: 'Text', text: 'engine' }))).toBeDefined()
+  await ui.unmount()
+})

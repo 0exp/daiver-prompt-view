@@ -43,10 +43,12 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
   if (hasClock) on('clock.now', () => ({ value: clock.now }))
   on('settings.read', () => (settingsDenied ? { deny: 'refused by a plugin above' } : { value: settings.value }))
   on('command.register', ($, e) => ({ value: { command: e.name } }))
-  on('state.get', ($, e) => ({ value: state.get(`${e.plugin}.${e.key}`) ?? { value: undefined, version: 0 } }))
+  // a family's members (an `id`) each kept apart, as the engine keeps them
+  const where = (e: { plugin: string; key: string; id?: string }) => e.id === undefined ? `${e.plugin}.${e.key}` : `${e.plugin}.${e.key}#${e.id}`
+  on('state.get', ($, e) => ({ value: state.get(where(e)) ?? { value: undefined, version: 0 } }))
   on('state.set', ($, e) => {
-    const version = (state.get(`${e.plugin}.${e.key}`)?.version ?? 0) + 1
-    state.set(`${e.plugin}.${e.key}`, { value: e.value, version })
+    const version = (state.get(where(e))?.version ?? 0) + 1
+    state.set(where(e), { value: e.value, version })
     return { value: { isSet: true, version } }
   })
   on('ui.open', ($, e) => {

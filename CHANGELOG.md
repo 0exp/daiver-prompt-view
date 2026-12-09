@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.68.0] - 2026-12-09
+
+### Added
+
+- Every code block in Claude's reply has a copy button, `⧉`, at its right in the fullscreen terminal: a click copies that block's code alone, without the fence and the language name, and shows `✓` for a moment.
+
 ## [1.67.0] - 2026-12-02
 
 ### Added

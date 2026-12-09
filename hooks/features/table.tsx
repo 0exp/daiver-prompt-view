@@ -9,7 +9,9 @@ import type { Elements } from 'claude-code'
 
 export type Align = 'left' | 'center' | 'right'
 export type Table = { header: string[]; align: Align[]; rows: string[][] }
-export type Part = { kind: 'text'; text: string } | { kind: 'table'; table: Table }
+// a code fence: `text` the fence as written (its markers, info string and
+// lines, moved left by the fence's own indent), `code` its lines alone
+export type Part = { kind: 'text'; text: string } | { kind: 'table'; table: Table } | { kind: 'code'; text: string; code: string }
 
 type Els = Pick<Elements['terminal'], 'Box' | 'Text' | 'Markdown'>
 
@@ -51,13 +53,13 @@ function alignOf(cell: string): Align {
   return 'left'
 }
 
-// a reply's text cut into its markdown tables and the text around them; a
-// table inside a code fence stays text
+// a reply's text cut into its markdown tables, its code fences and the text
+// around them; a table inside a code fence stays in the fence. A fence not
+// closed (a reply still streaming) runs to the end of the text
 export function partsOf(text: string): Part[] {
   const lines = text.split('\n')
   const parts: Part[] = []
   let prose: string[] = []
-  let fence = ''
   const flush = () => {
     const body = prose.join('\n').replace(/^\s*\n/, '').trimEnd()
     if (body.trim()) parts.push({ kind: 'text', text: body })
@@ -66,15 +68,25 @@ export function partsOf(text: string): Part[] {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!
-    const mark = FENCE.exec(line)?.[1]
-    if (fence) {
-      if (mark && mark[0] === fence[0] && mark.length >= fence.length) fence = ''
-      prose.push(line)
-      continue
-    }
-    if (mark) {
-      fence = mark
-      prose.push(line)
+    const open = FENCE.exec(line)
+    if (open) {
+      flush()
+      const mark = open[1]!
+      const indent = line.length - line.trimStart().length
+      // a line of the fence loses as many leading spaces as the fence has, no more
+      const dedent = (one: string) => one.replace(new RegExp(`^ {0,${indent}}`), '')
+      const body: string[] = []
+      let close: string | undefined
+      for (i++; i < lines.length; i++) {
+        const end = FENCE.exec(lines[i]!)?.[1]
+        if (end && end[0] === mark[0] && end.length >= mark.length && lines[i]!.trim() === end) {
+          close = lines[i]!
+          break
+        }
+        body.push(dedent(lines[i]!))
+      }
+      const raw = [dedent(line), ...body, ...(close === undefined ? [] : [dedent(close)])]
+      parts.push({ kind: 'code', text: raw.join('\n'), code: body.join('\n') })
       continue
     }
     const next = lines[i + 1]
@@ -97,10 +109,6 @@ export function partsOf(text: string): Part[] {
   }
   flush()
   return parts
-}
-
-export function hasTable(text: string) {
-  return partsOf(text).some(part => part.kind === 'table')
 }
 
 // the text a cell shows, its inline markdown dropped: what its width is counted by
@@ -193,17 +201,35 @@ export function drawTable(t: Els, table: Table) {
   )
 }
 
-// a reply block with tables, drawn by the mod: the bullet that opens a reply,
-// then each run of text as the engine's markdown and each table as above
-export function drawReply(t: Els, text: string, isFirstOfReply: boolean) {
+// a reply block drawn by the mod: the bullet that opens a reply, then each run
+// of text as the engine's markdown, each table as above, and each code fence
+// as the engine's markdown with its copy button (`buttons`, one per fence in
+// order, null where none is drawn) in a column of its own at the right, so it
+// never covers the code
+export function drawReply(t: Els, parts: Part[], isFirstOfReply: boolean, buttons: unknown[] = []) {
   const { Box, Text, Markdown } = t
+  let fence = 0
+  const code = (text: string) => {
+    const button = buttons[fence++] ?? null
+    if (button === null) return <Markdown text={text} />
+    return (
+      <Box flexDirection="row">
+        <Box flexDirection="column" flexGrow={1} flexShrink={1}>
+          <Markdown text={text} />
+        </Box>
+        <Box flexShrink={0} marginLeft={1}>
+          {button as never}
+        </Box>
+      </Box>
+    )
+  }
   return (
     <Box flexDirection="row">
       <Box width={2} flexShrink={0}>
         <Text>{isFirstOfReply ? '●' : ' '}</Text>
       </Box>
       <Box flexDirection="column" flexGrow={1} flexShrink={1} gap={1}>
-        {partsOf(text).map(part => part.kind === 'table' ? drawTable(t, part.table) : <Markdown text={part.text} />)}
+        {parts.map(part => part.kind === 'table' ? drawTable(t, part.table) : part.kind === 'code' ? code(part.text) : <Markdown text={part.text} />)}
       </Box>
     </Box>
   )

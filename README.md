@@ -212,6 +212,28 @@ its markdown as written, with nothing of the frame:
 For a moment after the click the corner shows `✓`. On the main screen, which
 takes no clicks, and with the frames hidden there is no button.
 
+Each code block in Claude's reply has a `⧉` of its own, at its right, in a
+column beside the code, so it never covers a line. A click copies that block's
+code alone, without the fence and the language name; the reply's corner still
+copies the whole reply:
+
+````
+Install it:
+
+```sh
+npm install
+npm test
+```
+````
+
+| Click | Copied |
+| --- | --- |
+| `⧉` beside the code block | `npm install`<br>`npm test` |
+| `⧉` in the reply's corner | the whole reply, fence included |
+
+An empty code block gets no button. Like the corner's, the button is drawn in
+the fullscreen terminal with the frames on.
+
 ## Buttons
 
 A row above the prompt with two switches, each showing where it stands:

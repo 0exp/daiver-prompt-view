@@ -1,4 +1,5 @@
 import { expect, test } from 'claude-code/testing'
+import { partsOf } from '../hooks/features/table'
 import { start, world } from './world'
 
 const BLOCK = {
@@ -114,4 +115,23 @@ test("a table in a code fence, a summary, or another surface is left to the engi
     expect((await ui.find({ type: 'Text', text: /^● / }))?.text).toBe('● ' + props.text)
     await ui.unmount()
   }
+})
+
+test("a reply's code fences are parts of their own: their lines, the fence's indent dropped, a table inside kept", () => {
+  expect(partsOf('Intro\n\n```sh\nls\n```\n\nOutro')).toEqual([
+    { kind: 'text', text: 'Intro' },
+    { kind: 'code', text: '```sh\nls\n```', code: 'ls' },
+    { kind: 'text', text: 'Outro' },
+  ])
+  // a longer fence closes only on as long a mark of its own kind
+  expect(partsOf('````\n```\nx\n~~~\n````')).toEqual([{ kind: 'code', text: '````\n```\nx\n~~~\n````', code: '```\nx\n~~~' }])
+  // indented under a list item
+  expect(partsOf('1. Run:\n   ```\n   make\n     all\n   ```')).toEqual([
+    { kind: 'text', text: '1. Run:' },
+    { kind: 'code', text: '```\nmake\n  all\n```', code: 'make\n  all' },
+  ])
+  // not closed yet (still streaming): to the end
+  expect(partsOf('Go:\n```js\nlet a')).toEqual([{ kind: 'text', text: 'Go:' }, { kind: 'code', text: '```js\nlet a', code: 'let a' }])
+  // a table inside a fence stays code
+  expect(partsOf('```\n| a | b |\n| - | - |\n```').map(part => part.kind)).toEqual(['code'])
 })

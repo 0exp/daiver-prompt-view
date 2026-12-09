@@ -4,12 +4,14 @@
 // A tool call copies as the call and its result (`toolText`). It stands one
 // column in from the border (`COPY_RIGHT`), not pressed against it: offsets
 // of -1 put it outside the frame, where nothing showed on screen.
-// A press shows `✓` there for a moment. Drawn in the
+// A code fence in a reply has a `⧉` of its own, at its right, that copies the
+// fence's lines alone (`codeButtons`). A press shows `✓` there for a moment. Drawn in the
 // fullscreen terminal alone, the one that takes clicks; on a desktop surface and
 // on the main screen the frame stays as it is
 import type { EngineInterface, RenderInput, RenderSurface } from 'claude-code'
 import { atom, memberOf, read, update } from 'claude-code'
 import { toolLine } from './history'
+import type { Part } from './table'
 
 // how long the ✓ stays after a press
 export const COPIED_MS = 1500
@@ -62,21 +64,34 @@ export async function copyCorner($: EngineInterface, e: RenderInput<'UserMessage
 // the button itself, at a frame's top right: `id` names what was copied (a
 // transcript row's requestId, a history pane's message), `text` gives the text
 // at the press (a history pane's tool call reads its call and result then);
-// `key` the Button's own, one per button where a site holds several
-export async function copyButton($: EngineInterface, e: { surface: RenderSurface; viewport?: { isFullscreen?: boolean } }, text: () => Promise<string>, id: string, key: string) {
+// `key` the Button's own, one per button where a site holds several;
+// `isInline` leaves its placing to the caller (a code fence's own column)
+export async function copyButton($: EngineInterface, e: { surface: RenderSurface; viewport?: { isFullscreen?: boolean } }, text: () => Promise<string>, id: string, key: string, isInline = false) {
   if (e.surface !== 'terminal' || e.viewport?.isFullscreen !== true) return null
   const isDone = (await read($, memberOf(copied, { requestId: id }))) ?? false
   const { Box, Button } = $.ui.resolve(e as RenderInput<'Pane'>)
+  const button = (
+    <Button
+      key={key}
+      label={isDone ? COPIED_GLYPH : COPY_GLYPH}
+      plain
+      dimColor={!isDone}
+      onPress={press => void text().then(one => copyText($, press.surface, one, id)).catch(() => undefined)}
+    />
+  )
+  if (isInline) return button
 
   return (
     <Box position="absolute" top={0} right={COPY_RIGHT}>
-      <Button
-        key={key}
-        label={isDone ? COPIED_GLYPH : COPY_GLYPH}
-        plain
-        dimColor={!isDone}
-        onPress={press => void text().then(one => copyText($, press.surface, one, id)).catch(() => undefined)}
-      />
+      {button}
     </Box>
   )
+}
+
+// a copy button per code fence of a reply block, in order: each copies the
+// fence's lines alone, without its markers; null where buttons are not drawn
+export async function codeButtons($: EngineInterface, e: RenderInput<'AssistantMessage'>, parts: Part[]) {
+  const fences = parts.flatMap(part => part.kind === 'code' ? [part.code] : [])
+  return Promise.all(fences.map((code, n) =>
+    code.trim() === '' ? null : copyButton($, e, () => Promise.resolve(code), `${e.requestId}:code${n}`, `code${n}`, true)))
 }

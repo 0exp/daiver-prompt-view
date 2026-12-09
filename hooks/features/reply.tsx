@@ -7,12 +7,14 @@
 // On the terminal the engine sizes a markdown table to the terminal's width,
 // four columns wider than the frame's inside, so a block with a table is drawn
 // by the mod (`table.tsx`): its text as the engine's markdown, its tables fitted
-// to the frame. The frame's top right corner holds the copy button (`copy.tsx`)
+// to the frame. The frame's top right corner holds the copy button (`copy.tsx`).
+// In the fullscreen terminal, the one that takes clicks, a block with a code
+// fence is drawn by the mod too, each fence with a copy button of its own
 import type { On } from 'claude-code'
 import { config, frameStyle } from '../shared/config'
 import { hexOf, THEMES } from '../shared/themes'
-import { copyCorner } from './copy'
-import { drawReply, hasTable } from './table'
+import { codeButtons, copyCorner } from './copy'
+import { drawReply, partsOf } from './table'
 
 export function registerReply(on: On) {
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
@@ -20,12 +22,14 @@ export function registerReply(on: On) {
     const corner = await copyCorner($, e, e.props.text)
     const frame = { borderStyle: frameStyle(), borderColor: hexOf(THEMES[config.theme]!.reply), paddingX: 1, marginTop: 1 }
 
-    if (e.surface === 'terminal' && !e.props.isSummary && hasTable(e.props.text)) {
+    const parts = e.surface === 'terminal' && !e.props.isSummary ? partsOf(e.props.text) : []
+    const buttons = await codeButtons($, e, parts)
+    if (parts.some(part => part.kind === 'table') || buttons.some(button => button !== null)) {
       const t = $.ui.resolve(e)
       const { Box } = t
       return (
         <Box {...frame}>
-          {drawReply(t, e.props.text, e.props.isFirstOfReply)}
+          {drawReply(t, parts, e.props.isFirstOfReply, buttons)}
           {corner}
         </Box>
       )
