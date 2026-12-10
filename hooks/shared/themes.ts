@@ -25,6 +25,7 @@ export type Theme = {
   matrix: string // the matrix rain Clawd dissolves into (Clawd orange by default)
   prompt: string // the frame around the person's prompts, in the transcript and in the history pane alike
   frame: string // the frame around the whole status line
+  frameHover: string // the status line panel's frame while the pointer is over it (a lighter orange by default)
   reply: string // the frame around Claude's replies, in the transcript and in the history pane alike
   tool: string // the frame around the tool calls' rows, in the transcript and in the history pane alike
   spinner: string // the frame around the spinner line of a running turn (the output style's yellow by default)
@@ -79,6 +80,7 @@ export const THEMES: Record<string, Theme> = {
     matrix: '38;2;215;119;87',
     prompt: '38;2;215;119;87',
     frame: '38;2;215;119;87',
+    frameHover: '38;2;245;165;135',
     reply: '38;2;0;200;255',
     tool: '38;2;106;52;163',
     spinner: '38;2;230;200;110',
@@ -122,6 +124,7 @@ export const THEMES: Record<string, Theme> = {
     matrix: '38;2;0;255;65',
     prompt: '38;2;0;255;65',
     frame: '38;2;0;143;17',
+    frameHover: '38;2;70;215;100',
     reply: '38;2;120;255;180',
     tool: '38;2;0;110;40',
     spinner: '38;2;0;200;90',
@@ -163,6 +166,7 @@ export const THEMES: Record<string, Theme> = {
     matrix: '38;2;205;20;65',
     prompt: '38;2;205;20;65',
     frame: '38;2;205;20;65',
+    frameHover: '38;2;255;95;135',
     reply: '38;2;40;190;205',
     tool: '38;2;140;20;50',
     spinner: '38;2;215;200;60',
@@ -205,6 +209,7 @@ export const THEMES: Record<string, Theme> = {
     matrix: '38;2;245;90;200',
     prompt: '38;2;245;90;200',
     frame: '38;2;245;90;200',
+    frameHover: '38;2;255;165;235',
     reply: '38;2;210;140;255',
     tool: '38;2;160;60;170',
     spinner: '38;2;230;180;255',
@@ -247,6 +252,7 @@ export const THEMES: Record<string, Theme> = {
     matrix: '38;2;240;225;40',
     prompt: '38;2;240;225;40',
     frame: '38;2;240;225;40',
+    frameHover: '38;2;255;245;150',
     reply: '38;2;50;200;215',
     tool: '38;2;150;120;20',
     spinner: '38;2;235;150;40',

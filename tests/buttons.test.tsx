@@ -65,6 +65,39 @@ test('a press on history opens the pane and a second one closes it', async ($, o
   await again.unmount()
 })
 
+test('a press on panel turns the status line into the panel above the prompt and back, as statusline:panel does', async ($, on) => {
+  const { sets, config } = world(on)
+  await $.session.start(start)
+
+  const ui = await $.ui.mount(BAND)
+
+  expect((await ui.find({ key: 'panel-switch' }))?.props).toMatchObject({ label: '▤ panel: off', hotkey: 'p', dimColor: true })
+  expect((await ui.find({ type: 'Text', text: '▤ panel: off' }))?.props.color).toBe('#808080')
+  await ui.press({ key: 'panel-switch' })
+  expect(sets).toEqual(['panel=true'])
+  expect(config()).toBe(`${conf(false, false, 'matrix')}panel=auto\n`)
+  await ui.unmount()
+
+  const again = await $.ui.mount(BAND)
+
+  expect((await again.find({ key: 'panel-switch' }))?.props.label).toBe('▤ panel: on')
+  await again.press({ key: 'panel-switch' })
+  expect(sets).toEqual(['panel=true', 'panel=false'])
+  expect(config()).toBe(conf(true, false, 'matrix'))
+  await again.unmount()
+})
+
+test('the panel switch is on the terminal alone, where the panel is drawn', async ($, on) => {
+  world(on)
+  await $.session.start(start)
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+
+  expect(await ui.find({ key: 'borders' })).toBeDefined()
+  expect(await ui.find({ key: 'panel-switch' })).toBeUndefined()
+  await ui.unmount()
+})
+
 test('show-buttons toggles the row, on and off set it', async ($, on) => {
   const { sets } = world(on)
   on('ui.render', ($, e) => {

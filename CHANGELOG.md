@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.72.0] - 2026-12-10
+
+### Added
+
+- The buttons row has a `▤ panel` switch (key `p`) in the terminal: a press moves the status line into the panel above the prompt and back under the prompt.
+- The status line panel's frame lights up a little while the pointer is over it, as the buttons row's frame does, in a lighter shade of each theme's frame color.
+
 ## [1.71.0] - 2026-12-10
 
 ### Added

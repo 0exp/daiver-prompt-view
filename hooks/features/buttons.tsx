@@ -1,8 +1,10 @@
-// buttons: a row above the prompt with two switches, each showing where it
-// stands: the borders (the `borders` option, as `chat:show-borders` turns it)
-// and the history pane (the `history` option, as `history:show` turns it). A
-// click presses one, and so does its hotkey while the row holds the focus
-// (ctrl+x tab): `b` the borders, `h` the history. Then a button per color theme,
+// buttons: a row above the prompt with switches, each showing where it
+// stands: the borders (the `borders` option, as `chat:show-borders` turns it),
+// the history pane (the `history` option, as `history:show` turns it) and, on
+// the terminal, the status line's panel (the `panel` option, as
+// `statusline:panel` turns it). A click presses one, and so does its hotkey
+// while the row holds the focus (ctrl+x tab): `b` the borders, `h` the
+// history, `p` the panel. Then a button per color theme,
 // one for every entry of THEMES (a new theme gets its own with no change here),
 // the current one marked: a press sets the theme, as view:theme does, no key
 // of its own; drawn while the `themeButtons` option is on, off by default
@@ -19,7 +21,7 @@ import { setOption } from '../shared/options'
 import { hexOf, THEME_NAMES, THEMES } from '../shared/themes'
 import { setFrames } from './chat'
 import { show } from './history'
-import { notePanelWidth, panelLines, spansOf } from './panel'
+import { notePanelWidth, panelLines, setPanel, spansOf } from './panel'
 import { isSprite, noteSpriteSite, SPRITE_COLUMNS, SPRITE_KEY, SPRITE_ROWS } from './sprite'
 import { setTheme } from './view'
 
@@ -51,6 +53,11 @@ async function pressTheme($: EngineInterface, name: string) {
 
 async function pressHistory($: EngineInterface) {
   await show($, !config.history)
+}
+
+async function pressPanel($: EngineInterface) {
+  const deny = await setPanel($, !config.panel)
+  if (deny !== undefined) await $.ui.log(`daiver-prompt-view: buttons: the panel was not changed: ${deny}`, { to: 'debug' })
 }
 
 // show-buttons / show-theme-buttons [on|off]: the buttons or the themeButtons
@@ -90,6 +97,7 @@ export function registerButtons(on: On) {
     const color = hexOf(THEMES[config.theme]!.buttons)
     const borders = switchLabel('▣ borders', config.borders)
     const history = switchLabel('≡ history', config.history)
+    const panel = switchLabel('▤ panel', config.panel)
     // framed in the theme's buttonsFrame color while the frames are on, as every frame of the mod;
     // lighter (buttonsFrameHover) while the pointer is over the row, back as it leaves;
     // with the panel, a frame of their own over the panel's, as wide as it
@@ -108,6 +116,12 @@ export function registerButtons(on: On) {
         <Button key="history" hotkey="h" label={history} dimColor onPress={() => void pressHistory($).catch(() => undefined)}>
           <Text color={color}>{history}</Text>
         </Button>
+        {e.surface !== 'terminal' ? null : [
+          <Text key="gap-panel"> </Text>,
+          <Button key="panel-switch" hotkey="p" label={panel} dimColor onPress={() => void pressPanel($).catch(() => undefined)}>
+            <Text color={color}>{panel}</Text>
+          </Button>,
+        ]}
         {!config.themeButtons ? null : THEME_NAMES.flatMap(name => {
           const label = themeLabel(name, name === config.theme)
           return [
@@ -126,7 +140,8 @@ export function registerButtons(on: On) {
       // over the panel, in their own frame; the script draws for the room the lines have
       const { Raster } = $.ui.resolve(e)
       const isFramed = config.borders && config.statuslineBorders
-      const box = isFramed ? { borderStyle: frameStyle(), borderColor: hexOf(theme.frame) } : {}
+      // lighter (frameHover) while the pointer is over the panel, as the buttons' frame
+      const box = isFramed ? { borderStyle: frameStyle(), borderColor: hexOf(theme.frame), hover: { borderColor: hexOf(theme.frameHover) } } : {}
       notePanelWidth(Math.max(20, e.props.bodyColumns - (isFramed ? 2 : 0) - 2 - (withSprite ? SPRITE_COLUMNS + 1 : 0)))
       const lines = await panelLines($)
 

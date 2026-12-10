@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { spansOf } from '../hooks/features/panel'
+import { hexOf, THEMES } from '../hooks/shared/themes'
 import { conf, run, start, world } from './world'
 
 const BAND = {
@@ -80,6 +81,9 @@ test('with the panel on the status line moves above the prompt: its lines in col
   expect((await band.find({ type: 'Text', text: /^Opus 5\.5$/ }))?.props.color).toBe('#ffffff')
   expect((await band.find({ key: 'borders' }))?.props.label).toBe('▣ borders: on')
   expect((await band.find({ key: 'panel' }))?.props.borderStyle).toBe('dashed')
+  // under the pointer, its frame lighter: the kit's drawing leaves hover styles out, so the color is pinned on the theme
+  expect(hexOf(THEMES.default!.frameHover)).toBe('#f5a587')
+  expect(hexOf(THEMES.default!.frame)).toBe('#d77757')
   // the buttons outside the panel's frame, in their own, as wide as the panel
   expect((await band.find({ key: 'buttons-row' }))?.props).toMatchObject({ borderStyle: 'dashed', borderColor: '#963c3c', paddingX: 1, width: 115 })
   // the frame, its padding: the script draws for the rest

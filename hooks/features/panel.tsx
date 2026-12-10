@@ -138,6 +138,20 @@ export function panelReport() {
   return `panel: on, status line outputs taken ${panelStats.seen}, panel drawn ${panelStats.drawn}, timer ticks ${panelStats.ticks}, outputs handed ${panelStats.published}, width ${width}${panelStats.lastError === undefined ? '' : `, last failure: ${panelStats.lastError}`}`
 }
 
+// the panel option, as statusline:panel and the buttons row's panel switch
+// set it: saved, written to the config file, the band redrawn; the reason
+// when /config refused it
+export async function setPanel($: EngineInterface, value: boolean) {
+  const deny = await setOption($, 'panel', value)
+  if (deny !== undefined) return deny
+
+  config.panel = value
+  await writeConfig($)
+  $.ui.invalidate('ui.render')
+
+  return undefined
+}
+
 export function registerPanel(on: On) {
   // panel [on|off]: the panel option, toggled when no argument
   on('command.run', { command: PANEL }, async ($, e) => {
@@ -146,13 +160,9 @@ export function registerPanel(on: On) {
     if (arg !== '' && arg !== 'on' && arg !== 'off') return { text: `Usage: /${PANEL} [on|off]` }
 
     const value = arg === '' ? !config.panel : arg === 'on'
-    const deny = await setOption($, 'panel', value)
+    const deny = await setPanel($, value)
 
     if (deny !== undefined) return { text: `The status line panel was not changed: ${deny}` }
-
-    config.panel = value
-    await writeConfig($)
-    $.ui.invalidate('ui.render')
 
     return { text: value ? 'The status line is now a panel above the prompt.' : 'The status line is now under the prompt again.' }
   }).catch(($, e, next) => failed(next.error.message ?? next.error.kind))
