@@ -20,6 +20,7 @@ test('doctor: every hook answered, the padding applied, auto memory from the mer
       'buttons row: never asked of the mod since it loaded: a plugin above answers the band over it',
       'sprite: off (clodikStyle text)',
       'panel: off',
+      'start: every feature started',
       'auto memory: on, from the merged settings',
       "skipped by: no plugin, as Claude Code's notices in this session's transcript say",
     ].join('\n'),

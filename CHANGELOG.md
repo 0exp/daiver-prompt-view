@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.72.1] - 2026-12-10
+
+### Changed
+
+- `/daiver-prompt-view:mod:doctor` has a `start` line: whether every part of the mod started with the session, and the reason for any that did not.
+
+### Fixed
+
+- The status line panel is no longer left empty, with Clawd alone in it, in a session that started before Claude Code was ready: the panel, Clawd's timer, the agents line and the prompt history now start whatever the moment.
+
 ## [1.72.0] - 2026-12-10
 
 ### Added

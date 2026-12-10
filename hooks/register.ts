@@ -23,18 +23,32 @@ import { registerWelcome } from './features/welcome'
 import { startFable } from './features/fable'
 import { startSprite } from './features/sprite'
 import { PANEL, registerPanel, startPanel } from './features/panel'
+import { startFailures } from './shared/seen'
+
+// one feature's start: a failure kept with its reason, the next feature started all the same
+async function attempt(name: string, start: () => unknown) {
+  try {
+    await start()
+  } catch (error) {
+    startFailures.push(`${name} (${String((error as Error)?.message ?? error)})`)
+  }
+}
 
 export const register: Register = (on, options) => {
   loadConfig(options)
 
-  // one start for every feature: a module hooks session.start once
+  // one start for every feature: a module hooks session.start once. Each feature
+  // starts on its own, so one that fails (a start heard before Claude Code has
+  // bound the session refuses $.agent.list) leaves the others' timers running;
+  // what failed is kept for /daiver-prompt-view:mod:doctor
   on('session.start', async ($, e, next) => {
-    await startStatusline($)
-    await startAgents($)
-    await startHistory($)
-    startFable($)
-    await startSprite($)
-    startPanel($)
+    startFailures.length = 0
+    await attempt('statusline', () => startStatusline($))
+    await attempt('agents', () => startAgents($))
+    await attempt('history', () => startHistory($))
+    await attempt('fable', () => startFable($))
+    await attempt('sprite', () => startSprite($))
+    await attempt('panel', () => startPanel($))
 
     return next(e)
   }).catch(($, e, next) => next(e))

@@ -217,11 +217,13 @@ export async function startAgents($: EngineInterface) {
   agentSince.clear()
   agentActivity.clear()
   await writeIdle($)
-  await refresh($)
+  // the timer first: a start heard before Claude Code has bound the session
+  // refuses $.agent.list, and the next second's refresh draws the line instead
   $.clock.every(1000, () => {
-    void refresh($)
+    void refresh($).catch(() => undefined)
     void wakeSprite($).catch(() => undefined)
   })
+  await refresh($).catch(() => undefined)
 }
 
 // a task notification's prompt ends the tasks it names (called from the one

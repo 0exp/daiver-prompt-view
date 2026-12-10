@@ -116,6 +116,23 @@ test('in the panel Clawd is a sprite beside its lines whatever his style; off th
   expect(config()).toBe(conf(true, false, 'matrix'))
 })
 
+test('a session start heard before Claude Code binds the session still fills the panel: every feature starts', { options: { panel: true } }, async ($, on) => {
+  world(on, { clock: false, agentsDown: true })
+  const clock = mock.clock(on)
+  await $.session.start(start)
+
+  const status = await $.ui.mount(STATUS(OUTPUT))
+  await status.unmount()
+  const band = await $.ui.mount(BAND)
+  await clock.advance(250)
+  await band.redraw()
+
+  expect(await band.find({ type: 'Text', text: /^ctx$/ })).toBeDefined()
+  expect(await band.find({ type: 'Text', text: /^Opus 5\.5$/ })).toBeDefined()
+  await band.unmount()
+  expect((await $.command.run(run('mod:doctor'))).text).toContain('start: every feature started')
+})
+
 test("an organization's status line is left as it is", { options: { panel: true } }, async ($, on) => {
   world(on)
   await $.session.start(start)

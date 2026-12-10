@@ -8,3 +8,7 @@ export const seen: Record<Watched, number> = { 'settings.read': 0, 'prompt.secti
 export const markSeen = (hook: Watched) => {
   seen[hook] += 1
 }
+
+// the features whose start failed at the last session start, each with its
+// reason, for /daiver-prompt-view:mod:doctor
+export const startFailures: string[] = []

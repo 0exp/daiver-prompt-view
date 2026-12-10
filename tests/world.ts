@@ -8,7 +8,8 @@ export const DIR = '/home/me/.claude/daiver-prompt-view'
 // `configRows: false`: the plugin's /config rows filtered out, as a plugin above may
 // `clock: false`: no clock here, for a test that brings `mock.clock`
 // `settingsDenied: true`: every settings read refused, as a plugin above may
-export function world(on: On, { configRows = true, clock: hasClock = true, settingsDenied = false } = {}) {
+// `agentsDown: true`: $.agent.list refused, as before Claude Code binds the session
+export function world(on: On, { configRows = true, clock: hasClock = true, settingsDenied = false, agentsDown = false } = {}) {
   const files = new Map<string, string>()
   const sets: string[] = []
   const state = new Map<string, { value: unknown; version: number }>()
@@ -36,7 +37,7 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
     files.set(e.path, e.text)
     return { value: undefined }
   })
-  on('agent.list', () => ({ value: live }))
+  on('agent.list', () => (agentsDown ? { deny: 'no session is bound in this process' } : { value: live }))
   on('session.id', () => ({ value: session.id }))
   on('session.authorize', () => ({ value: auth.value }))
   on('session.cwd', () => ({ value: '/home/me/proj' }))

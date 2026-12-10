@@ -8,7 +8,7 @@ import type { EngineInterface, On } from 'claude-code'
 import { command, failed } from '../shared/commands'
 import { config } from '../shared/config'
 import { transcriptPath } from '../shared/files'
-import { seen } from '../shared/seen'
+import { seen, startFailures } from '../shared/seen'
 import { bandReport } from './buttons'
 import { spriteReport } from './sprite'
 import { panelReport } from './panel'
@@ -104,6 +104,7 @@ export async function doctorReport($: EngineInterface) {
     bandReport(),
     await spriteReport($),
     panelReport(),
+    startFailures.length === 0 ? 'start: every feature started' : `start: failed: ${startFailures.join(', ')}; the other features started`,
     `auto memory: ${memory.state === 'unknown' ? '?' : memory.state}, ${MEMORY[memory.source]}`,
     who.length === 0
       ? "skipped by: no plugin, as Claude Code's notices in this session's transcript say"
