@@ -112,7 +112,11 @@ bottom one.
    `line-view`, the four bars stand on one line instead, `ctx`, `lmt`, `rst`,
    `pch`, with no rules around them, and Clawd keeps no block of his own (no
    frame line beside him).
-5. Git: short sha, branch, flags (`+` staged, `#` untracked, `?` unstaged),
+5. Git: short sha, branch, how far the branch is behind the remote's default
+   branch (`feature-x⇣3`: 3 commits on `origin/main` it does not have yet;
+   `origin/HEAD`, else `origin/main`, else `origin/master`, as of the last
+   `git fetch`; nothing when it is up to date or there is no such remote
+   branch), flags (`+` staged, `#` untracked, `?` unstaged),
    the lines added and removed in the diff against HEAD (`+12/-3`; `+N/-N`
    when the tree is clean) and the working directory.
 

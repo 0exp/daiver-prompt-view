@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.73.0] - 2026-12-15
+
+### Added
+
+- The git line shows `⇣N` after the branch's name when the branch is N commits behind the remote's main branch (`main` or `master`, as of the last fetch).
+
 ## [1.72.1] - 2026-12-10
 
 ### Changed

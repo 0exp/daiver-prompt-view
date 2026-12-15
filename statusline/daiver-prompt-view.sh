@@ -457,6 +457,19 @@ panel() {
     branch=''
     if git -C "$rawdir" --no-optional-locks rev-parse --is-inside-work-tree >/dev/null 2>&1; then
       branch=$(git -C "$rawdir" --no-optional-locks branch --show-current 2>/dev/null)
+      # how many commits the branch is behind the remote's default branch
+      # (origin/HEAD, else origin/main, else origin/master), as of the last
+      # fetch: no network here; ⇣N after the branch's name, nothing when 0
+      behind=''
+      if [ -n "$branch" ]; then
+        base=$(git -C "$rawdir" --no-optional-locks rev-parse --abbrev-ref origin/HEAD 2>/dev/null)
+        [ "$base" = 'origin/HEAD' ] && base=''
+        for b in $base origin/main origin/master; do
+          n=$(git -C "$rawdir" --no-optional-locks rev-list --count "HEAD..$b" 2>/dev/null) || continue
+          [ "$n" -gt 0 ] 2>/dev/null && behind="$(esc "$c_flags")⇣$n${reset}"
+          break
+        done
+      fi
       [ -z "$branch" ] && branch=$(git -C "$rawdir" --no-optional-locks rev-parse --short HEAD 2>/dev/null)
       sha=$(git -C "$rawdir" --no-optional-locks rev-parse --short=8 HEAD 2>/dev/null)
       [ -n "$sha" ] && sha="${gray}($(esc "$c_sha")$sha${gray})${reset} "
@@ -481,7 +494,7 @@ $st" in *"
     if [ -n "$branch" ]; then
       violet=$(esc "$c_branch")
       icon=$(printf '\356\202\240') # Nerd Font branch glyph (U+E0A0)
-      printf '%s\n' "${violet}${icon}${reset} $sha${violet}$branch${reset} $(esc "$c_flags")[$flags]${reset} $(esc "$c_added")+$added${gray}/$(esc "$c_removed")-$removed${reset} | ${white}$dir${reset}"
+      printf '%s\n' "${violet}${icon}${reset} $sha${violet}$branch${reset}$behind $(esc "$c_flags")[$flags]${reset} $(esc "$c_added")+$added${gray}/$(esc "$c_removed")-$removed${reset} | ${white}$dir${reset}"
     else
       printf '%s\n' "${white}$dir${reset}"
     fi
