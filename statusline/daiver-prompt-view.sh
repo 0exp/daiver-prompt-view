@@ -459,14 +459,16 @@ panel() {
       branch=$(git -C "$rawdir" --no-optional-locks branch --show-current 2>/dev/null)
       # how many commits the branch is behind the remote's default branch
       # (origin/HEAD, else origin/main, else origin/master), as of the last
-      # fetch: no network here; ⇣N after the branch's name, nothing when 0
+      # fetch: no network here; ⇣N after the branch's name, a literal ⇣N when up to date
       behind=''
       if [ -n "$branch" ]; then
         base=$(git -C "$rawdir" --no-optional-locks rev-parse --abbrev-ref origin/HEAD 2>/dev/null)
         [ "$base" = 'origin/HEAD' ] && base=''
         for b in $base origin/main origin/master; do
           n=$(git -C "$rawdir" --no-optional-locks rev-list --count "HEAD..$b" 2>/dev/null) || continue
-          [ "$n" -gt 0 ] 2>/dev/null && behind="$(esc "$c_flags")⇣$n${reset}"
+          [ "$n" -ge 0 ] 2>/dev/null || continue
+          [ "$n" -eq 0 ] && n='N'
+          behind=" $(esc "$c_flags")⇣$n${reset}"
           break
         done
       fi

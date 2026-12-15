@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.73.1] - 2026-12-15
+
+### Changed
+
+- The git line shows `⇣N` (the letter N, as in `+N/-N`) when the branch is up to date with the remote's main branch, instead of showing nothing.
+- The `⇣N` counter on the git line stands one space apart from the branch's name.
+
 ## [1.73.0] - 2026-12-15
 
 ### Added
