@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.73.2] - 2026-12-16
+
+### Changed
+
+- The counter of commits the branch is behind the remote's main branch on the git line has an up arrow: `⇡N` instead of `⇣N`.
+
 ## [1.73.1] - 2026-12-15
 
 ### Changed
