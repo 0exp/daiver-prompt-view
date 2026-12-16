@@ -294,10 +294,13 @@ panel switch in the terminal alone, where the panel is drawn):
 
 With the `themeButtons` option on (off by default;
 `/daiver-prompt-view:chat:show-theme-buttons on`), a button per color theme
-follows, the current one marked `●`:
+stands in a row of its own, the current one marked `●`. That row is always the
+last one above the prompt: under the switches, and under the status line's
+panel and Clawd when they are drawn there; it is framed as the switches' row is:
 
 ```
-[ ▣ borders: on ] [ ≡ history: off ] [ ▤ panel: off ] [ ● theme: default ] [ ○ theme: matrix ] [ ○ theme: cyberpunk ] [ ○ theme: pink ] [ ○ theme: 2077 ]
+[ ▣ borders: on ] [ ≡ history: off ] [ ▤ panel: off ]
+[ ● theme: default ] [ ○ theme: matrix ] [ ○ theme: cyberpunk ] [ ○ theme: pink ] [ ○ theme: 2077 ]
 ```
 
 | Button | Key | A press |
@@ -360,7 +363,7 @@ after the command.
 | `/daiver-prompt-view:chat:show-chat-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frames around prompts, replies, tool calls, the spinner and command output, the status line's left as it is; with no argument, toggles |
 | `/daiver-prompt-view:chat:show-statusline-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frame around the status line alone; with no argument, toggles |
 | `/daiver-prompt-view:chat:show-buttons` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the row of buttons above the prompt (borders, history, the themes when shown); with no argument, toggles |
-| `/daiver-prompt-view:chat:show-theme-buttons` | `on`, `off`, or nothing | `off` | Show (`on`) or hide (`off`) a button per color theme in the buttons row; with no argument, toggles |
+| `/daiver-prompt-view:chat:show-theme-buttons` | `on`, `off`, or nothing | `off` | Show (`on`) or hide (`off`) a button per color theme, in a row of their own at the bottom of the buttons; with no argument, toggles |
 | `/daiver-prompt-view:chat:border-style` | `dashed`, `line`, or nothing | `dashed` | Draw every frame dashed (`dashed`) or as a solid line (`line`); with no argument, shows the current one and the list |
 | `/daiver-prompt-view:mod:doctor` | nothing | (none) | Check what of the mod works in this session: the hooks a plugin above may pass by and which plugin does it, the status line padding, the buttons row, the sprite, the panel, whether every feature started, where auto memory is read from |
 | `/daiver-prompt-view:statusline:show-usage` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the session's tokens and cost at the end of the status line's first line; with no argument, toggles |
@@ -721,15 +724,15 @@ while `themeButtons` is on (see **Buttons**).
 ### `/daiver-prompt-view:chat:show-theme-buttons [on|off]`
 
 Option `themeButtons` (Show the theme buttons), default `false` (`off`): a
-button per color theme in the buttons row (`theme: default`, `theme: matrix`,
-...), the current one marked `●`; a click switches the theme, as
+button per color theme in a row of its own, the last one above the prompt
+(`theme: default`, `theme: matrix`, ...), the current one marked `●`; a click switches the theme, as
 `/daiver-prompt-view:view:theme` does. A theme added later gets its own button
 by itself. Drawn only while the buttons row is (the `buttons` option).
 
 | Value | Effect |
 | --- | --- |
-| `on` | the theme buttons follow the switches in the buttons row |
-| `off` | no theme buttons; the row holds the switches alone |
+| `on` | the theme buttons are drawn in their own row at the bottom, under the switches (and under the panel and Clawd) |
+| `off` | no theme row; the switches alone |
 
 | Usage | Result |
 | --- | --- |

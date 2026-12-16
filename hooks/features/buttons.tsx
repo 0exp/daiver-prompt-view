@@ -4,7 +4,8 @@
 // the terminal, the status line's panel (the `panel` option, as
 // `statusline:panel` turns it). A click presses one, and so does its hotkey
 // while the row holds the focus (ctrl+x tab): `b` the borders, `h` the
-// history, `p` the panel. Then a button per color theme,
+// history, `p` the panel. Under everything, in a row of its own, the band's
+// last, a button per color theme,
 // one for every entry of THEMES (a new theme gets its own with no change here),
 // the current one marked: a press sets the theme, as view:theme does, no key
 // of its own; drawn while the `themeButtons` option is on, off by default
@@ -122,10 +123,17 @@ export function registerButtons(on: On) {
             <Text color={color}>{panel}</Text>
           </Button>,
         ]}
-        {!config.themeButtons ? null : THEME_NAMES.flatMap(name => {
+      </Box>
+    )
+
+    // the theme buttons: a row of their own, always the band's last (under the
+    // panel and Clawd too), framed as the buttons row is
+    const themes = !config.buttons || !config.themeButtons ? null : (
+      <Box key="theme-row" flexDirection="row" {...frame} {...wide}>
+        {THEME_NAMES.flatMap((name, i) => {
           const label = themeLabel(name, name === config.theme)
           return [
-            <Text key={`gap-${name}`}> </Text>,
+            i === 0 ? null : <Text key={`gap-${name}`}> </Text>,
             <Button key={`theme-${name}`} label={label} dimColor onPress={() => void pressTheme($, name).catch(() => undefined)}>
               <Text color={color}>{label}</Text>
             </Button>,
@@ -162,21 +170,40 @@ export function registerButtons(on: On) {
               </Box>
             )}
           </Box>
+          {themes}
         </Box>
       )
     }
 
-    if (!withSprite || e.surface !== 'terminal') return buttons ?? next(e)
+    if (!withSprite || e.surface !== 'terminal') {
+      if (buttons === null) return next(e)
+      if (themes === null) return buttons
+      return (
+        <Box key="buttons-band" flexDirection="column">
+          {buttons}
+          {themes}
+        </Box>
+      )
+    }
 
     // Clawd at the row's right end, the buttons (if any) at its left, both on its foot
     const { Raster } = $.ui.resolve(e)
 
-    return (
+    const clawdRow = (
       <Box key="clawd-row" flexDirection="row" alignItems="flex-end" justifyContent="space-between" width={e.props.bodyColumns}>
         {buttons ?? <Box key="no-buttons" />}
         <Box key="clawd-box" flexShrink={0}>
           <Raster key={SPRITE_KEY} columns={SPRITE_COLUMNS} rows={SPRITE_ROWS} cells={noteSpriteSite(e.requestId)} />
         </Box>
+      </Box>
+    )
+
+    if (themes === null) return clawdRow
+
+    return (
+      <Box key="clawd-band" flexDirection="column" width={e.props.bodyColumns}>
+        {clawdRow}
+        {themes}
       </Box>
     )
   }).catch(($, e, next) => next(e))

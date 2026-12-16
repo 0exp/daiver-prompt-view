@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.74.0] - 2026-12-16
+
+### Changed
+
+- The theme buttons stand in a row of their own, always the last one above the prompt: under the switches, and under the status line's panel and Clawd when they are there.
+
 ## [1.73.2] - 2026-12-16
 
 ### Changed

@@ -220,3 +220,36 @@ test('a press on a theme button sets the theme, as view:theme does', async ($, o
   expect(sets).toEqual(['theme=cyberpunk'])
   await again.unmount()
 })
+
+// the Boxes' keys in document order, those the band's rows are drawn in
+const rowsOf = async (ui: { findAll: (q: { type: string }) => Promise<{ props: Record<string, unknown> }[]> }) =>
+  (await ui.findAll({ type: 'Box' })).map(box => box.props.key).filter(key => ['buttons-row', 'theme-row', 'panel', 'clawd-row'].includes(key as string))
+
+test('the theme buttons stand in a row of their own, under the switches, framed as they are', async ($, on) => {
+  world(on)
+  await $.session.start(start)
+  await $.command.run(run('chat:show-theme-buttons', 'on'))
+
+  const ui = await $.ui.mount(BAND)
+  expect(await rowsOf(ui)).toEqual(['buttons-row', 'theme-row'])
+  expect((await ui.findAll({ type: 'Box' })).find(box => box.props.key === 'theme-row')?.props)
+    .toMatchObject({ borderStyle: 'dashed', borderColor: '#963c3c', paddingX: 1 })
+  expect(await ui.find({ key: 'gap-default' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('the theme row is the band\'s last, under Clawd and under the panel', async ($, on) => {
+  world(on)
+  await $.session.start(start)
+  await $.command.run(run('chat:show-theme-buttons', 'on'))
+  await $.command.run(run('clodik:style', 'sprite'))
+
+  const sprite = await $.ui.mount(BAND)
+  expect(await rowsOf(sprite)).toEqual(['clawd-row', 'buttons-row', 'theme-row'])
+  await sprite.unmount()
+
+  await $.command.run(run('statusline:panel', 'on'))
+  const panel = await $.ui.mount(BAND)
+  expect(await rowsOf(panel)).toEqual(['buttons-row', 'panel', 'theme-row'])
+  await panel.unmount()
+})
