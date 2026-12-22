@@ -364,6 +364,7 @@ after the command.
 | `/daiver-prompt-view:history:show` | `on`, `off`, or nothing | `off` | Show (`on`) or hide (`off`) the pane with this session's prompts; with no argument, toggles |
 | `/daiver-prompt-view:toasts:show` | `on`, `off`, or nothing | `off` | Show (`on`) or hide (`off`) the toasts (`Task complete`, `/-Command complete`); with no argument, toggles |
 | `/daiver-prompt-view:history:mode` | `fullstory`, `questions`, `answers`, or nothing | `fullstory` | Pick what the history pane lists: prompts, commands and Claude's answers, prompts and commands alone, or answers alone; with no argument, shows the current one and the list |
+| `/daiver-prompt-view:history:view` | `side`, `full`, or nothing | `side` | Open the history pane beside the chat (`side`) or in the whole window (`full`); with no argument, shows the current one and the list |
 | `/daiver-prompt-view:chat:show-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frames around prompts, replies, tool calls, the spinner, command output and the status line; with no argument, toggles |
 | `/daiver-prompt-view:chat:show-chat-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frames around prompts, replies, tool calls, the spinner and command output, the status line's left as it is; with no argument, toggles |
 | `/daiver-prompt-view:chat:show-statusline-borders` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the frame around the status line alone; with no argument, toggles |
@@ -469,6 +470,7 @@ Every option is in `/config`, or in `~/.claude/settings.json` under
 | `history` | Show the prompt history pane | boolean | `false` | `true`, `false` | `history:show` |
 | `toasts` | Show the toasts | boolean | `false` | `true`, `false` | `toasts:show` |
 | `historyMode` | Prompt history pane's messages | choice | `fullstory` | `fullstory`, `questions`, `answers` | `history:mode` |
+| `historyView` | Prompt history pane's place | choice | `side` | `side`, `full` | `history:view` |
 | `borders` | Show the frames | boolean | `true` | `true`, `false` | `chat:show-borders` |
 | `chatBorders` | Show the chat's frames | boolean | `true` | `true`, `false` | `chat:show-chat-borders` |
 | `statuslineBorders` | Show the status line's frame | boolean | `true` | `true`, `false` | `chat:show-statusline-borders` |
@@ -496,6 +498,7 @@ For example, in `~/.claude/settings.json`:
     "options": {
       "history":             false,
       "historyMode":         "fullstory",
+      "historyView":         "side",
       "toasts":              false,
       "borders":             true,
       "chatBorders":         true,
@@ -545,6 +548,9 @@ option (`/daiver-prompt-view:history:mode`):
 | `fullstory` (default) | your prompts and slash commands pushed to the right (8 columns in from the left) and Claude's answers pushed to the left (8 columns in from the right), by time, as in a chat | `History (n)` |
 | `questions` | your prompts and slash commands alone, the pane's whole width | `Prompts (n)` |
 | `answers` | Claude's answers alone, the pane's whole width | `Answers (n)` |
+
+Where it opens is the `historyView` option (`/daiver-prompt-view:history:view`):
+at the side, or over the whole window in the fullscreen terminal.
 
 Each message is framed in the color the transcript frames it with: a prompt in
 the theme's `prompt` color (its whole text), a slash command in the `command`
@@ -643,6 +649,27 @@ The pane draws again at once, scrolled back to the newest message.
 | `/daiver-prompt-view:history:mode fullstory` | `The history pane now lists your prompts, your commands and Claude's answers.` |
 | `/daiver-prompt-view:history:mode` | shows the current one: `The history pane lists: fullstory (one of fullstory, questions, answers)` |
 | `/daiver-prompt-view:history:mode everything` | nothing changes: `Usage: /daiver-prompt-view:history:mode [fullstory\|questions\|answers]` |
+
+### `/daiver-prompt-view:history:view [side|full]`
+
+Option `historyView` (Prompt history pane's place), default `side`. An open pane
+moves there at once; a closed one opens there next time.
+
+| Value | Effect |
+| --- | --- |
+| `side` | the pane stands at the right, beside the chat (above the prompt in a narrow terminal) |
+| `full` | the pane takes the whole window in the fullscreen terminal, and the keyboard with it: the arrows scroll the list, `x` closes the pane, `Esc` (or typing a prompt) brings it back to the side; a click on a message does too, then scrolls the chat to it. Outside fullscreen it is the tallest pane above the prompt |
+
+Claude Code gives a pane the whole window only when you ask for it (this
+command, `history:show`, the `history` button), so a pane that opens by itself
+as a session starts stands at the side even with `full`.
+
+| Usage | Result |
+| --- | --- |
+| `/daiver-prompt-view:history:view full` | `The history pane now opens in the whole window.` |
+| `/daiver-prompt-view:history:view side` | `The history pane now opens beside the chat.` |
+| `/daiver-prompt-view:history:view` | shows the current one: `The history pane opens: side (one of side, full)` |
+| `/daiver-prompt-view:history:view left` | nothing changes: `Usage: /daiver-prompt-view:history:view [side\|full]` |
 
 ### `/daiver-prompt-view:chat:show-borders [on|off]`
 

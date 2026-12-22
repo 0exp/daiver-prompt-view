@@ -437,3 +437,35 @@ test("every message's copy button copies the whole message, not the pane's short
   expect((await ui.find({ type: 'Button', key: 'c0' }))?.props.label).toBe(COPY_GLYPH)
   await ui.unmount()
 })
+
+test('view sets the historyView option, shows it with no argument, and moves an open pane there', async ($, on) => {
+  const { sets, panes } = world(on)
+
+  await $.session.start(start)
+
+  expect((await $.command.run(run('history:view'))).text).toBe('The history pane opens: side (one of side, full)')
+  expect((await $.command.run(run('history:view', 'full'))).text).toBe('The history pane now opens in the whole window.')
+  expect(panes.open).toEqual([])
+  await $.command.run(run('history:show', 'on'))
+  expect(panes.placement).toBe('full')
+  expect((await $.command.run(run('history:view', 'side'))).text).toBe('The history pane now opens beside the chat.')
+  expect(panes.open).toEqual(['history'])
+  expect(panes.placement).toBeUndefined()
+  expect((await $.command.run(run('history:view', 'left'))).text).toBe('Usage: /daiver-prompt-view:history:view [side|full]')
+  expect(sets).toEqual(['historyView=full', 'history=true', 'historyView=side'])
+})
+
+test('a press on a message in the whole window brings the pane back to the side', { options: { history: true, historyView: 'full' } }, async ($, on) => {
+  const { panes } = world(on)
+
+  await $.session.start(start)
+  await $.prompt.submit(submit('first prompt'))
+  expect(panes.placement).toBe('full')
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal', props: { ...PANE.props, placement: 'full' } })
+  await ui.press({ key: (await ui.find({ type: 'Button', text: /first/ }))!.key! })
+  await ui.unmount()
+
+  expect(panes.open).toEqual(['history'])
+  expect(panes.placement).toBeUndefined()
+})

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.76.0] - 2026-12-22
+
+### Added
+
+- The prompt history pane can take the whole window in the fullscreen terminal: the `historyView` option and `/daiver-prompt-view:history:view [side|full]`, `side` by default; Esc, or a click on a message, brings it back beside the chat.
+
 ## [1.75.0] - 2026-12-22
 
 ### Added

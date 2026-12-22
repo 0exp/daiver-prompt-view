@@ -25,6 +25,10 @@ export const hoverStyle = () => (frameStyle() === 'dashed' ? 'round' : 'dashed')
 // story (prompts and answers), the person's prompts alone, Claude's answers alone
 export const HISTORY_MODES = ['fullstory', 'questions', 'answers']
 
+// where the history pane opens, as the historyView option names it: `side`
+// beside the chat, `full` the whole window (the fullscreen terminal alone)
+export const HISTORY_VIEWS = ['side', 'full']
+
 // how the status line draws the ctx, lmt, rst and pch bars, as the
 // statuslineView option names it: `line-view` (the default) one line, ctx lmt
 // rst pch, with no rules and no block around Clawd; `block-view` a block of two
@@ -49,7 +53,7 @@ export function activityLengthOf(value: unknown) {
 
 // the options the status line script reads, from the plugin's userConfig;
 // a change in /config reloads the module, and session.start fires again
-export const config = { clodik: true, clodikStyle: 'text', animate: false, animation: 'matrix', theme: 'default', history: false, historyMode: 'fullstory', toasts: false, buttons: true, themeButtons: false, borders: true, chatBorders: true, statuslineBorders: true, usage: true, weekReset: false, cache: true, view: 'line-view', panel: false, panelWidth: undefined as number | undefined, borderStyle: 'dashed', padding: PADDING.default, activityLength: ACTIVITY_LENGTH.default, drawnPadding: undefined as number | undefined }
+export const config = { clodik: true, clodikStyle: 'text', animate: false, animation: 'matrix', theme: 'default', history: false, historyMode: 'fullstory', historyView: 'side', toasts: false, buttons: true, themeButtons: false, borders: true, chatBorders: true, statuslineBorders: true, usage: true, weekReset: false, cache: true, view: 'line-view', panel: false, panelWidth: undefined as number | undefined, borderStyle: 'dashed', padding: PADDING.default, activityLength: ACTIVITY_LENGTH.default, drawnPadding: undefined as number | undefined }
 
 export function loadConfig(options: Record<string, unknown>) {
   config.clodik = options.clodik !== false
@@ -62,6 +66,7 @@ export function loadConfig(options: Record<string, unknown>) {
   config.buttons = options.buttons !== false
   config.themeButtons = options.themeButtons === true
   config.historyMode = HISTORY_MODES.includes(String(options.historyMode)) ? String(options.historyMode) : 'fullstory'
+  config.historyView = HISTORY_VIEWS.includes(String(options.historyView)) ? String(options.historyView) : 'side'
   config.borders = options.borders !== false
   config.chatBorders = options.chatBorders !== false
   config.statuslineBorders = options.statuslineBorders !== false
@@ -79,7 +84,7 @@ export function loadConfig(options: Record<string, unknown>) {
 function optionsOf(): Record<string, unknown> {
   return {
     clodik: config.clodik, clodikStyle: config.clodikStyle, clodikAnimate: config.animate, clodikAnimation: config.animation, theme: config.theme,
-    history: config.history, toasts: config.toasts, buttons: config.buttons, themeButtons: config.themeButtons, historyMode: config.historyMode,
+    history: config.history, toasts: config.toasts, buttons: config.buttons, themeButtons: config.themeButtons, historyMode: config.historyMode, historyView: config.historyView,
     borders: config.borders, chatBorders: config.chatBorders, statuslineBorders: config.statuslineBorders,
     statuslineUsage: config.usage, statuslineWeekReset: config.weekReset, statuslineCache: config.cache, statuslineView: config.view, panel: config.panel, borderStyle: config.borderStyle, statuslinePadding: config.padding,
     agentActivityLength: config.activityLength,

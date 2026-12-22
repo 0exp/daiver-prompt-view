@@ -1,6 +1,6 @@
 {
   "name": "daiver-prompt-view",
-  "version": "1.75.0",
+  "version": "1.76.0",
   "description": "A Claude Code mod that shows what your session is doing: a status line under the prompt with live agents, usage limits and git state, a framed chat with copy buttons, and a pane with your prompt history",
   "author": {
     "name": "Rustam Ibragimov",
@@ -102,6 +102,16 @@
         "fullstory",
         "questions",
         "answers"
+      ]
+    },
+    "historyView": {
+      "type": "string",
+      "title": "Prompt history pane's place",
+      "description": "Where the prompt history pane opens: side (at the right, beside the chat) or full (the whole window, in the fullscreen terminal; Esc brings it back to the side) (also /daiver-prompt-view:history:view <side|full>)",
+      "default": "side",
+      "options": [
+        "side",
+        "full"
       ]
     },
     "buttons": {

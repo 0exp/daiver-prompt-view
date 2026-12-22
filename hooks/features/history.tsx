@@ -9,7 +9,7 @@
 import { atom, read, update } from 'claude-code'
 import type { CommandRunInput, CommandRunResult, EngineInterface, On, PromptSubmitInput } from 'claude-code'
 import { command, failed } from '../shared/commands'
-import { config, frameStyle, HISTORY_MODES, hoverStyle, writeConfig } from '../shared/config'
+import { config, frameStyle, HISTORY_MODES, HISTORY_VIEWS, hoverStyle, writeConfig } from '../shared/config'
 import { setOption } from '../shared/options'
 import { transcriptPath } from '../shared/files'
 import { hexOf, THEMES } from '../shared/themes'
@@ -19,6 +19,7 @@ import type { Answer, Prompt, Ran } from '../../types'
 
 export const HISTORY = command('history', 'show')
 export const HISTORY_MODE = command('history', 'mode')
+export const HISTORY_VIEW = command('history', 'view')
 export const PANE = 'history'
 const KEEP = 1000
 
@@ -120,9 +121,12 @@ const commands = atom({ plugin: 'daiver-prompt-view', key: 'commands' } as const
 // the pane scrolls by messages, itself: how many of the newest it scrolled past
 const skip = atom({ plugin: 'daiver-prompt-view', key: 'skip' } as const, 0)
 
-// the pane, its body on the theme's pane background (darker than the terminal's)
-function open($: EngineInterface) {
-  return $.ui.open({ id: PANE, title: 'History', backgroundColor: hexOf(THEMES[config.theme]!.paneBackground) })
+// the pane, its body on the theme's pane background (darker than the terminal's),
+// in the whole window with the historyView option's `full`: Claude Code seats it
+// so only when the person asked (a command, a press), so on a session's start
+// it opens at the side; Esc takes it back there
+function open($: EngineInterface, view = config.historyView) {
+  return $.ui.open({ id: PANE, title: 'History', backgroundColor: hexOf(THEMES[config.theme]!.paneBackground), ...(view === 'full' ? { placement: 'full' as const } : {}) })
 }
 
 // turns the option, writes it to the config file, opens or closes the pane
@@ -377,6 +381,24 @@ export function registerHistory(on: On) {
     return { text: MODE_SET[arg]! }
   }).catch(($, e, next) => failed(next.error.message ?? next.error.kind))
 
+  // view <side|full>: the historyView option, an open pane moved there at once;
+  // the current one when no argument
+  on('command.run', { command: HISTORY_VIEW }, async ($, e) => {
+    const arg = e.args.trim().toLowerCase()
+
+    if (arg === '') return { text: `The history pane opens: ${config.historyView} (one of ${HISTORY_VIEWS.join(', ')})` }
+    if (!HISTORY_VIEWS.includes(arg)) return { text: `Usage: /${HISTORY_VIEW} [${HISTORY_VIEWS.join('|')}]` }
+
+    const deny = await setOption($, 'historyView', arg)
+
+    if (deny !== undefined) return { text: `The history pane's place was not changed: ${deny}` }
+
+    config.historyView = arg
+    if (config.history) await open($)
+
+    return { text: arg === 'full' ? 'The history pane now opens in the whole window.' : 'The history pane now opens beside the chat.' }
+  }).catch(($, e, next) => failed(next.error.message ?? next.error.kind))
+
   // Claude's rows on main, as the session stores them: each text and tool call
   // joins the answers; a subagent's tool calls are drawn unframed (tool.tsx)
   on('session.append', { door: 'response' }, async ($, e, next) => {
@@ -478,8 +500,13 @@ export function registerHistory(on: On) {
         : 'prompt' in item ? item.prompt.text.trim()
         : item.answer.kind === 'tool' ? item.answer.text
         : brief(item.answer.text)
-      const press = () =>
+      const jumpTo = () =>
         'ran' in item ? jumpToCommand($, item.ran) : 'prompt' in item ? jump($, item.prompt.text, item.prompt.uuid) : jumpToAnswer($, item.answer)
+      // over the whole window the chat is out of sight: the pane goes to the side first
+      const press = async () => {
+        if (e.props.placement === 'full') await open($, 'side')
+        await jumpTo()
+      }
 
       return (
         <Box
@@ -492,7 +519,7 @@ export function registerHistory(on: On) {
           {...side}
         >
           <Text dimColor>{clock(item.at)}</Text>
-          <Button key={`p${i}`} plain hover={{ inverse: false }} onPress={() => void press()}>
+          <Button key={`p${i}`} plain hover={{ inverse: false }} onPress={() => void press().catch(() => undefined)}>
             {text}
           </Button>
           {'ran' in item && item.ran.output !== '' && <Text dimColor>{brief(item.ran.output, OUTPUT_LINES)}</Text>}

@@ -2,7 +2,7 @@
 // agents, usage bars, git state, Clawd) as one mod, a file per feature
 import type { Register } from 'claude-code'
 import { choiceRows } from './shared/commands'
-import { ANIMATIONS, BORDER_STYLES, CLODIK_STYLES, config, HISTORY_MODES, loadConfig, STATUSLINE_VIEWS } from './shared/config'
+import { ANIMATIONS, BORDER_STYLES, CLODIK_STYLES, config, HISTORY_MODES, HISTORY_VIEWS, loadConfig, STATUSLINE_VIEWS } from './shared/config'
 import { THEME_NAMES } from './shared/themes'
 import { BORDER_STYLE, BORDERS, CHAT_BORDERS, registerChat, STATUSLINE_BORDERS } from './features/chat'
 import { BUTTONS, registerButtons, THEME_BUTTONS } from './features/buttons'
@@ -10,7 +10,7 @@ import { forgetNotifiedTasks, registerAgents, startAgents } from './features/age
 import { ANIMATE, ANIMATION, registerClodik, STYLE } from './features/clodik'
 import { registerCommand } from './features/command'
 import { registerDoctor } from './features/doctor'
-import { collectCommand, collectPrompt, HISTORY, HISTORY_MODE, registerHistory, startHistory } from './features/history'
+import { collectCommand, collectPrompt, HISTORY, HISTORY_MODE, HISTORY_VIEW, registerHistory, startHistory } from './features/history'
 import { registerNotice } from './features/notice'
 import { registerPrompt } from './features/prompt'
 import { registerReply } from './features/reply'
@@ -100,6 +100,7 @@ export const register: Register = (on, options) => {
       [THEME]: { values: THEME_NAMES, current: config.theme },
       [HISTORY]: { values: ['on', 'off'], current: config.history ? 'on' : 'off' },
       [HISTORY_MODE]: { values: HISTORY_MODES, current: config.historyMode },
+      [HISTORY_VIEW]: { values: HISTORY_VIEWS, current: config.historyView },
       [TOASTS]: { values: ['on', 'off'], current: config.toasts ? 'on' : 'off' },
       [BORDERS]: { values: ['on', 'off'], current: config.borders ? 'on' : 'off' },
       [CHAT_BORDERS]: { values: ['on', 'off'], current: config.chatBorders ? 'on' : 'off' },

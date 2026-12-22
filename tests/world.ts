@@ -13,7 +13,7 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
   const files = new Map<string, string>()
   const sets: string[] = []
   const state = new Map<string, { value: unknown; version: number }>()
-  const panes = { open: [] as string[], closed: [] as string[], background: undefined as unknown }
+  const panes = { open: [] as string[], closed: [] as string[], background: undefined as unknown, placement: undefined as unknown }
   const toasts: string[] = []
   const logs: string[] = []
   // the settings beneath the plugin, as the files hold them; a test sets `settings.value`
@@ -59,6 +59,7 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
   on('ui.open', ($, e) => {
     if (!panes.open.includes(e.id)) panes.open.push(e.id)
     panes.background = e.backgroundColor
+    panes.placement = e.placement
     return { value: { isPlaced: true } }
   })
   on('ui.close', ($, e) => {
@@ -85,6 +86,7 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
       { key: `${$.plugin.name}.history`, label: 'Show the prompt history pane', kind: 'boolean', value: false, provider, isLocked: false },
       { key: `${$.plugin.name}.toasts`, label: 'Show the toasts', kind: 'boolean', value: false, provider, isLocked: false },
       { key: `${$.plugin.name}.historyMode`, label: "Prompt history pane's messages", kind: 'choice', value: 'fullstory', provider, isLocked: false },
+      { key: `${$.plugin.name}.historyView`, label: "Prompt history pane's place", kind: 'choice', value: 'side', provider, isLocked: false },
       { key: `${$.plugin.name}.borders`, label: 'Show the frames', kind: 'boolean', value: true, provider, isLocked: false },
       { key: `${$.plugin.name}.chatBorders`, label: "Show the chat's frames", kind: 'boolean', value: true, provider, isLocked: false },
       { key: `${$.plugin.name}.statuslineBorders`, label: "Show the status line's frame", kind: 'boolean', value: true, provider, isLocked: false },
