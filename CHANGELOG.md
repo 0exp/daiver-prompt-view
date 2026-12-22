@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.78.1] - 2026-12-22
+
+### Fixed
+
+- The choices made with the mod's commands and buttons are saved again: they stay after a reload and in new sessions, instead of holding for the current session alone.
+
 ## [1.78.0] - 2026-12-22
 
 ### Added

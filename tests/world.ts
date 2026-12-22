@@ -78,7 +78,8 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
     logs.push(e.text)
     return { value: undefined }
   })
-  const provider = { plugin: 'daiver-prompt-view', tier: 'user' } as const
+  // as Claude Code names an installed plugin's rows: with its marketplace
+  const provider = { plugin: 'daiver-prompt-view@daiver-prompt-view', tier: 'user' } as const
   on('config.list', $ => ({
     value: (!configRows ? [] : [
       { key: `${$.plugin.name}.clodikStyle`, label: "Clawd's style", kind: 'choice', value: 'text', provider, isLocked: false },
