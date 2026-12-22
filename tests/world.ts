@@ -63,6 +63,7 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
     panes.placement = e.placement
     return { value: { isPlaced: true } }
   })
+  on('ui.panes', () => ({ value: panes.open.map(id => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true })) }))
   on('ui.close', ($, e) => {
     panes.open = panes.open.filter(id => id !== e.id)
     panes.closed.push(e.id)

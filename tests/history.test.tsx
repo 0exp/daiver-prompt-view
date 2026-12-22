@@ -469,3 +469,50 @@ test('a press on a message in the whole window brings the pane back to the side'
   expect(panes.open).toEqual(['history'])
   expect(panes.placement).toBeUndefined()
 })
+
+test("the header's switch moves the pane to the whole window and back, and saves it", { options: { history: true } }, async ($, on) => {
+  const { sets, panes } = world(on)
+  const viewport = { columns: 160, rows: 40, isFullscreen: true }
+
+  await $.session.start(start)
+
+  const side = await $.ui.mount({ ...PANE, surface: 'terminal', viewport })
+  expect((await side.find({ key: 'view' }))?.props.label).toBe('⤢ full')
+  await side.press({ key: 'view' })
+  expect(panes.placement).toBe('full')
+  await side.unmount()
+
+  // Esc took it to the side, the option still full: a press asks for the window again
+  const left = await $.ui.mount({ ...PANE, surface: 'terminal', viewport })
+  expect((await left.find({ key: 'view' }))?.props.label).toBe('⤢ full')
+  await left.unmount()
+
+  const full = await $.ui.mount({ ...PANE, surface: 'terminal', viewport, props: { ...PANE.props, placement: 'full' } })
+  expect((await full.find({ key: 'view' }))?.props.label).toBe('⤡ side')
+  await full.press({ key: 'view' })
+  expect(panes.placement).toBeUndefined()
+  expect(sets).toEqual(['historyView=full', 'historyView=side'])
+  await full.unmount()
+})
+
+test("outside fullscreen the header's switch follows the option", { options: { history: true, historyView: 'full' } }, async ($, on) => {
+  const { sets } = world(on)
+
+  await $.session.start(start)
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ key: 'view' }))?.props.label).toBe('⤡ side')
+  await ui.press({ key: 'view' })
+  expect(sets).toEqual(['historyView=side'])
+  await ui.unmount()
+})
+
+test('an open pane moves though the mod, reloaded, starts from a saved option that says it is closed', async ($, on) => {
+  const { panes } = world(on)
+  panes.open.push('history')
+
+  await $.session.start(start)
+  await $.command.run(run('history:view', 'full'))
+
+  expect(panes.placement).toBe('full')
+})

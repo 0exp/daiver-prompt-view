@@ -114,7 +114,7 @@ export function registerButtons(on: On) {
           <Text color={color}>{borders}</Text>
         </Button>
         <Text> </Text>
-        <Button key="history" hotkey="h" label={history} dimColor onPress={() => void pressHistory($).catch(() => undefined)}>
+        <Button key="history" hotkey="h" label={history} dimColor onPress={() => pressHistory($).catch(() => undefined)}>
           <Text color={color}>{history}</Text>
         </Button>
         {e.surface !== 'terminal' ? null : [

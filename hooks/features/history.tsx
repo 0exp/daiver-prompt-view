@@ -145,6 +145,22 @@ export async function show($: EngineInterface, value: boolean) {
   return value ? 'The prompt history pane is now shown.' : 'The prompt history pane is now hidden.'
 }
 
+// sets the historyView option and moves an open pane there (the command, and
+// the switch in the pane's header)
+async function setView($: EngineInterface, value: string) {
+  const deny = await setOption($, 'historyView', value)
+
+  if (deny !== undefined) return `The history pane's place was not changed: ${deny}`
+
+  config.historyView = value
+  // the pane itself is asked for, not the option: a reload of the mod starts from
+  // the saved option while the pane stays open
+  if ((await $.ui.panes()).some(pane => pane.id === PANE)) await open($)
+  $.ui.invalidate('ui.render')
+
+  return value === 'full' ? 'The history pane now opens in the whole window.' : 'The history pane now opens beside the chat.'
+}
+
 // the prompts of this session as Claude Code itself logged them, with their
 // times: ~/.claude/history.jsonl, a JSON line per prompt typed at any session
 // ({ display, timestamp, sessionId }); so the pane lists the prompts sent
@@ -389,14 +405,7 @@ export function registerHistory(on: On) {
     if (arg === '') return { text: `The history pane opens: ${config.historyView} (one of ${HISTORY_VIEWS.join(', ')})` }
     if (!HISTORY_VIEWS.includes(arg)) return { text: `Usage: /${HISTORY_VIEW} [${HISTORY_VIEWS.join('|')}]` }
 
-    const deny = await setOption($, 'historyView', arg)
-
-    if (deny !== undefined) return { text: `The history pane's place was not changed: ${deny}` }
-
-    config.historyView = arg
-    if (config.history) await open($)
-
-    return { text: arg === 'full' ? 'The history pane now opens in the whole window.' : 'The history pane now opens beside the chat.' }
+    return { text: await setView($, arg) }
   }).catch(($, e, next) => failed(next.error.message ?? next.error.kind))
 
   // Claude's rows on main, as the session stores them: each text and tool call
@@ -519,7 +528,7 @@ export function registerHistory(on: On) {
           {...side}
         >
           <Text dimColor>{clock(item.at)}</Text>
-          <Button key={`p${i}`} plain hover={{ inverse: false }} onPress={() => void press().catch(() => undefined)}>
+          <Button key={`p${i}`} plain hover={{ inverse: false }} onPress={() => press().catch(() => undefined)}>
             {text}
           </Button>
           {'ran' in item && item.ran.output !== '' && <Text dimColor>{brief(item.ran.output, OUTPUT_LINES)}</Text>}
@@ -528,13 +537,23 @@ export function registerHistory(on: On) {
       )
     }
 
+    // (each press returns its promise: Claude Code gives the whole window only to an
+    // open made before the press's handler has settled)
+    // the header's switch names the place a press moves the pane to: by where it
+    // stands now (Esc takes it to the side with the option still `full`), and by
+    // the option where no pane gets the whole window (outside fullscreen)
+    const isFull = e.viewport?.isFullscreen === true ? e.props.placement === 'full' : config.historyView === 'full'
+
     return (
       <Box flexDirection="column" paddingX={1} {...frame}>
         <Box justifyContent="space-between">
           <Text bold>
             {HEADERS[mode]} ({list.length}){past > 0 && <Text dimColor> ↑{past}</Text>}
           </Text>
-          <Button key="close" label="×" role="dismiss" hotkey="x" plain onPress={() => void show($, false).catch(() => undefined)} />
+          <Box gap={2}>
+            <Button key="view" label={isFull ? '⤡ side' : '⤢ full'} hotkey="f" onPress={() => setView($, isFull ? 'side' : 'full').catch(() => undefined)} />
+            <Button key="close" label="×" role="dismiss" hotkey="x" plain onPress={() => show($, false).catch(() => undefined)} />
+          </Box>
         </Box>
         {list.length === 0 && <Text dimColor>{EMPTY[mode]}</Text>}
         {list.length > 0 && (

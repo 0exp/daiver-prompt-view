@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.78.0] - 2026-12-22
+
+### Added
+
+- The prompt history pane has a switch in its header, `⤢ full` / `⤡ side` (key `f`), that moves it over the whole window or back beside the chat and saves the choice in the `historyView` option.
+
 ## [1.77.0] - 2026-12-22
 
 ### Added

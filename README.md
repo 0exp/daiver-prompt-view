@@ -553,7 +553,14 @@ option (`/daiver-prompt-view:history:mode`):
 | `answers` | Claude's answers alone, the pane's whole width | `Answers (n)` |
 
 Where it opens is the `historyView` option (`/daiver-prompt-view:history:view`):
-at the side, or over the whole window in the fullscreen terminal.
+at the side, or over the whole window in the fullscreen terminal. The switch in
+the pane's header, left of the `×`, moves it and saves the choice in the same
+option (its key is `f` while the pane holds the focus):
+
+| The switch reads | A press |
+| --- | --- |
+| `⤢ full` | opens the pane over the whole window and sets `historyView` to `full` |
+| `⤡ side` | brings it back beside the chat and sets `historyView` to `side` |
 
 Each message is framed in the color the transcript frames it with: a prompt in
 the theme's `prompt` color (its whole text), a slash command in the `command`
