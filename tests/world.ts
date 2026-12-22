@@ -1,4 +1,4 @@
-import type { AgentInfo, On } from 'claude-code'
+import type { AgentInfo, On, SessionUsage } from 'claude-code'
 import { mock } from 'claude-code/testing'
 
 export const DIR = '/home/me/.claude/daiver-prompt-view'
@@ -28,6 +28,8 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
   const live: AgentInfo[] = []
   // the session's credential handle, as $.session.authorize answers it: none
   // (no first-party login) unless a test sets `auth.value`
+  // the session's usage, as $.session.usage answers it; a test sets `usage.promptCache`
+  const usage = { startedAt: 0, context: {}, rateLimits: [], promptCache: undefined } as unknown as SessionUsage
   const auth = { value: null as { handle: string; kind: 'bearer' | 'api-key' } | null }
 
   on('fs.exists', ($, e) => ({ value: files.has(e.path) || e.path.endsWith('/statusline/daiver-prompt-view.sh') }))
@@ -39,6 +41,8 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
   })
   on('agent.list', () => (agentsDown ? { deny: 'no session is bound in this process' } : { value: live }))
   on('session.id', () => ({ value: session.id }))
+  on('session.usage', () => ({ value: { ...usage } }))
+  on('session.measure', ($, e) => ({ changed: e.changed }))
   on('session.authorize', () => ({ value: auth.value }))
   on('session.cwd', () => ({ value: '/home/me/proj' }))
   if (hasClock) on('clock.now', () => ({ value: clock.now }))
@@ -86,6 +90,7 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
       { key: `${$.plugin.name}.statuslineBorders`, label: "Show the status line's frame", kind: 'boolean', value: true, provider, isLocked: false },
       { key: `${$.plugin.name}.statuslineUsage`, label: "Show the session's tokens and cost", kind: 'boolean', value: true, provider, isLocked: false },
       { key: `${$.plugin.name}.statuslineWeekReset`, label: "Show the weekly limit's reset date and time", kind: 'boolean', value: false, provider, isLocked: false },
+      { key: `${$.plugin.name}.statuslineCache`, label: "Show the prompt cache's state", kind: 'boolean', value: true, provider, isLocked: false },
       { key: `${$.plugin.name}.statuslineView`, label: "Status line's usage bars", kind: 'choice', value: 'line-view', provider, isLocked: false },
       { key: `${$.plugin.name}.buttons`, label: 'Show the buttons row', kind: 'boolean', value: true, provider, isLocked: false },
       { key: `${$.plugin.name}.themeButtons`, label: 'Show the theme buttons', kind: 'boolean', value: false, provider, isLocked: false },
@@ -101,7 +106,7 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
   on('session.start', ($, e) => ({ cwd: e.cwd }))
   on('prompt.autocomplete', () => ({ suggestions: [] }))
 
-  return { files, settings, clock, session, auth, live, saved, sets, panes, toasts, logs, state, config: () => files.get(`${DIR}/config`), agents: () => files.get(`${DIR}/agents/s1`) }
+  return { files, usage, settings, clock, session, auth, live, saved, sets, panes, toasts, logs, state, config: () => files.get(`${DIR}/config`), agents: () => files.get(`${DIR}/agents/s1`) }
 }
 
 export const start = { cwd: '/tmp', surface: 'terminal', isInteractive: true } as const
@@ -120,5 +125,5 @@ export const typed = (text: string) => {
   return { text, cursor: text.length, token: text.slice(start), start }
 }
 
-export const conf = (clodik: boolean, animate: boolean, animation: string, theme = 'default', history = false, borders = true, statuslineBorders = true, chatBorders = true, borderStyle = 'dashed', padding = -1, usage = true, weekReset = false, view = 'line-view') =>
-  `clodik=${clodik}\nanimate=${animate}\nanimation=${animation}\ntheme=${theme}\nhistory=${history}\nborders=${borders}\nchatBorders=${chatBorders}\nstatuslineBorders=${statuslineBorders}\nborderStyle=${borderStyle}\npadding=${padding}\nusage=${usage}\nweekReset=${weekReset}\nview=${view}\n`
+export const conf = (clodik: boolean, animate: boolean, animation: string, theme = 'default', history = false, borders = true, statuslineBorders = true, chatBorders = true, borderStyle = 'dashed', padding = -1, usage = true, weekReset = false, view = 'line-view', cache = true) =>
+  `clodik=${clodik}\nanimate=${animate}\nanimation=${animation}\ntheme=${theme}\nhistory=${history}\nborders=${borders}\nchatBorders=${chatBorders}\nstatuslineBorders=${statuslineBorders}\nborderStyle=${borderStyle}\npadding=${padding}\nusage=${usage}\nweekReset=${weekReset}\nview=${view}\ncache=${cache}\n`

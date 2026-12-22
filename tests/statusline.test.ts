@@ -125,6 +125,35 @@ test('a statuslineWeekReset value reaches the config file', { options: { statusl
   expect(config()).toContain('\nweekReset=true\n')
 })
 
+test("show-cache toggles the prompt cache's state, on and off set it", async ($, on) => {
+  const { sets, config } = world(on)
+
+  await $.session.start(start)
+
+  expect(config()).toContain('\ncache=true\n')
+  expect((await $.command.run(run('statusline:show-cache'))).text).toBe("The prompt cache's state is now hidden.")
+  expect(config()).toContain('\ncache=false\n')
+  expect((await $.command.run(run('statusline:show-cache', 'on'))).text).toBe("The prompt cache's state is now shown.")
+  expect((await $.command.run(run('statusline:show-cache', 'off'))).text).toBe("The prompt cache's state is now hidden.")
+  expect(sets).toEqual(['statuslineCache=false', 'statuslineCache=true', 'statuslineCache=false'])
+  expect((await $.command.run(run('statusline:show-cache', 'maybe'))).text).toBe('Usage: /daiver-prompt-view:statusline:show-cache [on|off]')
+})
+
+test("the prompt cache's expiry is written for the session, and again as a request moves it", async ($, on) => {
+  const { files, usage } = world(on)
+  const file = () => files.get(`${DIR}/cache/s1`)
+  const measured = () => $.session.measure({ ...usage, changed: ['promptCache'] })
+
+  await $.session.start(start)
+  expect(file()).toBe('-\n')
+  usage.promptCache = { isWarm: true, expiresAt: 300_500, ttl: '5m' }
+  await measured()
+  expect(file()).toBe('300\n')
+  usage.promptCache = { isWarm: false, ttl: '5m' }
+  await measured()
+  expect(file()).toBe('0\n')
+})
+
 test("view shows the usage bars' view, line-view and block-view set it", async ($, on) => {
   const { sets, config } = world(on)
 

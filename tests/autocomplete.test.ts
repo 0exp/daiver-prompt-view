@@ -73,6 +73,8 @@ test('the typeahead offers each command its values', async ($, on) => {
     { text: '/daiver-prompt-view:statusline:show-usage off', description: '' },
     { text: '/daiver-prompt-view:statusline:show-week-reset on', description: '' },
     { text: '/daiver-prompt-view:statusline:show-week-reset off', description: 'current' },
+    { text: '/daiver-prompt-view:statusline:show-cache on', description: 'current' },
+    { text: '/daiver-prompt-view:statusline:show-cache off', description: '' },
   ])
   expect(await rows('/daiver-prompt-view:statusline:show-usage of')).toEqual([{ text: 'off', description: '' }])
   expect(await rows('/daiver-prompt-view:statusline:show-week-reset o')).toEqual([

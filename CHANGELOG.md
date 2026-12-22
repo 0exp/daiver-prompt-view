@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.75.0] - 2026-12-22
+
+### Added
+
+- The status line shows after `pch` whether the session's prompt cache is warm and for how long, as `(warm:42m)`, or `(cold)` once it has expired; on by default, the `statuslineCache` option and `/daiver-prompt-view:statusline:show-cache [on|off]` turn it.
+
 ## [1.74.0] - 2026-12-16
 
 ### Changed

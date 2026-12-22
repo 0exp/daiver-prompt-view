@@ -1,6 +1,6 @@
 {
   "name": "daiver-prompt-view",
-  "version": "1.74.0",
+  "version": "1.75.0",
   "description": "A Claude Code mod that shows what your session is doing: a status line under the prompt with live agents, usage limits and git state, a framed chat with copy buttons, and a pane with your prompt history",
   "author": {
     "name": "Rustam Ibragimov",
@@ -38,6 +38,12 @@
       "title": "Show the weekly limit's reset date and time",
       "description": "The local date and time the weekly limit resets, after its percentage in the status line's lmt brackets, as (12% -> 25-11-2026 09:30); off, only the percentage (also /daiver-prompt-view:statusline:show-week-reset [on|off])",
       "default": false
+    },
+    "statuslineCache": {
+      "type": "boolean",
+      "title": "Show the prompt cache's state",
+      "description": "Whether the session's prompt cache is warm and how long it stays so, after pch's percentage in the status line, as (warm:42m), or (cold) once it has expired (also /daiver-prompt-view:statusline:show-cache [on|off])",
+      "default": true
     },
     "statuslineView": {
       "type": "string",

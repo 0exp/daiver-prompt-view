@@ -100,7 +100,12 @@ bottom one.
    models)") resets (`(fable: 27-11-2026 02:00) (all: 25-11-2026 09:30)`;
    whatever `statuslineWeekReset` says, left out while Claude Code sends no
    weekly limit or once it has reset), `pch` prompt
-   cache hits of the last request. The limits are your account's, so every
+   cache hits of the last request, then whether the session's prompt cache is
+   still warm and how long it stays so (`85% (warm:42m)`, in seconds under a
+   minute), or, in orange, `(cold)` once it has expired and the next request
+   has to write it again (nothing before the session's first response; hidden
+   with the `statuslineCache` option off,
+   `/daiver-prompt-view:statusline:show-cache`). The limits are your account's, so every
    open session shows the same `lmt` and `rst`: the newest figures any of them
    has received, not only those of its own last response (an idle session no
    longer lags behind a busy one). All four show from the start: before the
@@ -368,6 +373,7 @@ after the command.
 | `/daiver-prompt-view:mod:doctor` | nothing | (none) | Check what of the mod works in this session: the hooks a plugin above may pass by and which plugin does it, the status line padding, the buttons row, the sprite, the panel, whether every feature started, where auto memory is read from |
 | `/daiver-prompt-view:statusline:show-usage` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the session's tokens and cost at the end of the status line's first line; with no argument, toggles |
 | `/daiver-prompt-view:statusline:show-week-reset` | `on`, `off`, or nothing | `off` | Show (`on`) or hide (`off`) the weekly limit's reset date and time after its percentage in `lmt`'s brackets; with no argument, toggles |
+| `/daiver-prompt-view:statusline:show-cache` | `on`, `off`, or nothing | `on` | Show (`on`) or hide (`off`) the prompt cache's state after `pch`'s percentage, `(warm:42m)` or `(cold)`; with no argument, toggles |
 | `/daiver-prompt-view:statusline:panel` | `on`, `off`, or nothing | `off` | Draw the status line as a panel above the prompt, a sprite Clawd beside its lines, the buttons row over it in its own frame, nothing under the prompt (`on`), or under the prompt again (`off`); with no argument, toggles |
 | `/daiver-prompt-view:statusline:view` | `line-view`, `block-view`, or nothing | `line-view` | Draw the `ctx`, `lmt`, `rst` and `pch` bars on one line with no block around Clawd (`line-view`) or as a block between rules with Clawd in his own block (`block-view`); with no argument, shows the current one and the list |
 
@@ -468,6 +474,7 @@ Every option is in `/config`, or in `~/.claude/settings.json` under
 | `statuslineBorders` | Show the status line's frame | boolean | `true` | `true`, `false` | `chat:show-statusline-borders` |
 | `statuslineUsage` | Show the session's tokens and cost | boolean | `true` | `true`, `false` | `statusline:show-usage` |
 | `statuslineWeekReset` | Show the weekly limit's reset date and time | boolean | `false` | `true`, `false` | `statusline:show-week-reset` |
+| `statuslineCache` | Show the prompt cache's state | boolean | `true` | `true`, `false` | `statusline:show-cache` |
 | `statuslineView` | Status line's usage bars | choice | `line-view` | `line-view`, `block-view` | `statusline:view` |
 | `panel` | Show the status line as a panel above the prompt | boolean | `false` | `true`, `false` | `statusline:panel` |
 | `buttons` | Show the buttons row | boolean | `true` | `true`, `false` | `chat:show-buttons` |
@@ -495,6 +502,7 @@ For example, in `~/.claude/settings.json`:
       "statuslineBorders":   true,
       "statuslineUsage":     true,
       "statuslineWeekReset": false,
+      "statuslineCache":     true,
       "statuslineView":      "line-view",
       "panel":               false,
       "buttons":             true,
@@ -806,6 +814,26 @@ and the same after the Fable limit's percentage when it is shown.
 | `/daiver-prompt-view:statusline:show-week-reset off` | `The weekly limit's reset date and time are now hidden.` |
 | `/daiver-prompt-view:statusline:show-week-reset` | toggles: `The weekly limit's reset date and time are now shown.` when they were hidden, `The weekly limit's reset date and time are now hidden.` when they were shown |
 | `/daiver-prompt-view:statusline:show-week-reset maybe` | nothing changes: `Usage: /daiver-prompt-view:statusline:show-week-reset [on\|off]` |
+
+### `/daiver-prompt-view:statusline:show-cache [on|off]`
+
+Option `statuslineCache` (Show the prompt cache's state), default `true` (`on`).
+It covers what follows `pch`'s percentage: whether the main conversation's
+prompt cache is still alive. Each request renews it for its lifetime (5 minutes
+or 1 hour); while it is warm the next request reads it cheaply, once it is cold
+the whole context is written to it again.
+
+| Value | Effect |
+| --- | --- |
+| `on` | the state follows the percentage: `pch ████████░░ 85% (warm:42m)`, `(warm:35s)` in the last minute, `(cold)` in orange once it has expired; nothing before the session's first response |
+| `off` | the percentage alone: `pch ████████░░ 85%` |
+
+| Usage | Result |
+| --- | --- |
+| `/daiver-prompt-view:statusline:show-cache on` | `The prompt cache's state is now shown.` |
+| `/daiver-prompt-view:statusline:show-cache off` | `The prompt cache's state is now hidden.` |
+| `/daiver-prompt-view:statusline:show-cache` | toggles: `The prompt cache's state is now hidden.` when it was shown, `The prompt cache's state is now shown.` when it was hidden |
+| `/daiver-prompt-view:statusline:show-cache maybe` | nothing changes: `Usage: /daiver-prompt-view:statusline:show-cache [on\|off]` |
 
 ### `/daiver-prompt-view:statusline:view [line-view|block-view]`
 

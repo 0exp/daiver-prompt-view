@@ -17,7 +17,7 @@ import { registerReply } from './features/reply'
 import { registerSpinner } from './features/spinner'
 import { registerTool } from './features/tool'
 import { commandToast, registerToasts, TOASTS } from './features/toasts'
-import { registerStatusline, startStatusline, USAGE, VIEW, WEEK_RESET } from './features/statusline'
+import { registerStatusline, startStatusline, CACHE, USAGE, VIEW, WEEK_RESET } from './features/statusline'
 import { registerView, THEME } from './features/view'
 import { registerWelcome } from './features/welcome'
 import { startFable } from './features/fable'
@@ -109,6 +109,7 @@ export const register: Register = (on, options) => {
       [BORDER_STYLE]: { values: BORDER_STYLES, current: config.borderStyle },
       [USAGE]: { values: ['on', 'off'], current: config.usage ? 'on' : 'off' },
       [WEEK_RESET]: { values: ['on', 'off'], current: config.weekReset ? 'on' : 'off' },
+      [CACHE]: { values: ['on', 'off'], current: config.cache ? 'on' : 'off' },
       [VIEW]: { values: STATUSLINE_VIEWS, current: config.view },
       [PANEL]: { values: ['on', 'off'], current: config.panel ? 'on' : 'off' },
     })

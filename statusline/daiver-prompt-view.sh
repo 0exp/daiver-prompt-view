@@ -99,18 +99,19 @@ orange=$(esc "$c_orange")
 # from this session's copy (configs/<session_id>: every session writes its own,
 # so an option changed in one session does not flicker in another), else the
 # shared config:
-# usage (statusline:show-usage), weekReset (statusline:show-week-reset), borders and statuslineBorders
+# usage (statusline:show-usage), cache (statusline:show-cache), weekReset (statusline:show-week-reset), borders and statuslineBorders
 # (chat:show-borders, chat:show-statusline-borders), borderStyle
 # (chat:border-style), clodik, animate and animation (clodik:*), padding, view
 # (statusline:view), panel (statusline:panel: the width the panel above the
 # prompt draws these lines in)
-o_usage='' o_wreset='' o_view='' o_borders='' o_slborders='' o_style='' o_clodik='' o_animate='' o_animation='' o_padding='' o_panel=''
+o_usage='' o_cache='' o_wreset='' o_view='' o_borders='' o_slborders='' o_style='' o_clodik='' o_animate='' o_animation='' o_padding='' o_panel=''
 cf="$mod/configs/$sidfull"
 [ -n "$sidfull" ] && [ -f "$cf" ] || cf="$mod/config"
 if [ -f "$cf" ]; then
   while IFS= read -r l || [ -n "$l" ]; do
     case "$l" in
       usage=false) o_usage=false ;;
+      cache=false) o_cache=false ;;
       weekReset=true) o_wreset=true ;;
       view=block-view) o_view=block ;;
       borders=false) o_borders=false ;;
@@ -408,6 +409,26 @@ case "$wrst" in
     fi ;;
 esac
 spch="pch $(esc "$c_pch")$(bar $cch)${reset} ${cch}%"
+# the prompt cache's state after it (the statuslineCache option, `cache=` in
+# config): (warm:42m) while the cache lives, the time left in minutes, in
+# seconds under one (so the line changes once a minute, and the kept drawing
+# serves meanwhile); (cold) in orange once it has expired or nothing is
+# cached: the next request writes it again. The mod writes the expiry (epoch
+# seconds) for this session; no file, or `-` (no response yet): no brackets
+cexp=''
+[ "$o_cache" != false ] && [ -n "$sidfull" ] && { IFS= read -r cexp < "$mod/cache/$sidfull"; } 2>/dev/null
+case "$cexp" in
+  '' | *[!0-9]*) ;;
+  *)
+    cl=$((cexp - now))
+    if [ $cl -le 0 ]; then
+      spch="$spch ${orange}(cold)${reset}"
+    elif [ $cl -lt 60 ]; then
+      spch="$spch $(esc "$c_pch")(warm:${cl}s)${reset}"
+    else
+      spch="$spch $(esc "$c_pch")(warm:$((cl / 60))m)${reset}"
+    fi ;;
+esac
 # the statuslineView option (statusline:view, `view=` in config): line-view,
 # the default (no config too), the four on one line, ctx lmt rst pch, no
 # rules, Clawd with no block line beside him. block-view, a block: a rule (RS,

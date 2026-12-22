@@ -12,6 +12,7 @@ const SCRIPT = 'statusline/daiver-prompt-view.sh'
 
 export const USAGE = command('statusline', 'show-usage')
 export const WEEK_RESET = command('statusline', 'show-week-reset')
+export const CACHE = command('statusline', 'show-cache')
 export const VIEW = command('statusline', 'view')
 // how statusLine.command names the script: the installed copy's path
 const SCRIPT_COPY = 'daiver-prompt-view/statusline.sh'
@@ -84,6 +85,16 @@ async function writeAutoMemory($: EngineInterface) {
   await sync($, path, `${(await autoMemory($)).state}\n`)
 }
 
+// when the main conversation's prompt cache expires, for the script's
+// (warm:…) / (cold) after pch: epoch seconds, 0 when nothing is cached, `-`
+// before the session's first response
+async function writeCache($: EngineInterface) {
+  const { promptCache } = await $.session.usage()
+  const at = promptCache === undefined ? '-' : String(Math.floor((promptCache.expiresAt ?? 0) / 1000))
+
+  await sync($, `${await home($)}/cache/${await $.session.id()}`, `${at}\n`)
+}
+
 // the script copy the status line runs, written only when the plugin's own differs
 async function installScript($: EngineInterface) {
   await sync($, `${await home($)}/statusline.sh`, await $.fs.read(`${$.plugin.root}/${SCRIPT}`))
@@ -95,6 +106,7 @@ export async function startStatusline($: EngineInterface) {
   await readPadding($)
   await writeConfig($)
   await writeAutoMemory($)
+  await writeCache($).catch(() => undefined)
   // a second's refresh, as the status line's: /memory changes the setting any time
   $.clock.every(1000, () => writeAutoMemory($))
   // the padding drawn, again every few seconds: a settings file or a plugin above
@@ -107,6 +119,8 @@ export async function startStatusline($: EngineInterface) {
     if (adoptSaved(await savedOptions($).catch(() => ({})))) $.ui.invalidate('ui.render')
     await readPadding($)
     await writeConfig($)
+    // a session that goes on under a new id (a resume, /clear) has no file yet
+    await writeCache($).catch(() => undefined)
   })
 }
 
@@ -205,6 +219,31 @@ export function registerStatusline(on: On) {
 
     return { text: `The weekly limit's reset date and time are now ${value ? 'shown' : 'hidden'}.` }
   }).catch(($, e, next) => failed(next.error.message ?? next.error.kind))
+
+  // statusline:show-cache [on|off]: the statuslineCache option, the prompt
+  // cache's state after pch's percentage; toggled when no argument
+  on('command.run', { command: CACHE }, async ($, e) => {
+    const arg = e.args.trim().toLowerCase()
+
+    if (arg !== '' && arg !== 'on' && arg !== 'off') return { text: `Usage: /${CACHE} [on|off]` }
+
+    const value = arg === '' ? !config.cache : arg === 'on'
+    const deny = await setOption($, 'statuslineCache', value)
+
+    if (deny !== undefined) return { text: `The prompt cache's state was not changed: ${deny}` }
+
+    config.cache = value
+    await writeConfig($)
+
+    return { text: `The prompt cache's state is now ${value ? 'shown' : 'hidden'}.` }
+  }).catch(($, e, next) => failed(next.error.message ?? next.error.kind))
+
+  // each request moves the cache's expiry
+  on('session.measure', { changed: 'promptCache' }, async ($, e, next) => {
+    await writeCache($)
+
+    return next(e)
+  }).catch(($, e, next) => next(e))
 
   // statusline:view <line-view|block-view>: the statuslineView option, how the
   // ctx, lmt, rst and pch bars are drawn; the current one when no argument
