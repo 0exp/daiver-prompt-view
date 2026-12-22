@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { COPIED_GLYPH, COPIED_MS, COPY_GLYPH, COPY_RIGHT, commandsOf, toolText } from '../hooks/features/copy'
+import { csvOf, jiraOf, tsvOf } from '../hooks/features/formats'
 import { start, world } from './world'
 
 const FULLSCREEN = { columns: 100, rows: 40, isFullscreen: true }
@@ -290,5 +291,99 @@ test("a shell session's button copies its commands", async ($, on) => {
   await ui.press({ key: 'code0' })
   expect(copied.at(-1)).toBe('npm test')
   await clock.advance(COPIED_MS)
+  await ui.unmount()
+})
+
+const TABLES = [
+  'Two tables:',
+  '',
+  '| Key | Notes |',
+  '| :-- | --: |',
+  `| **a** \\| b | ${'a long note '.repeat(20).trim()} |`,
+  '| `c` | |',
+  '',
+  '```sh',
+  'ls',
+  '```',
+  '',
+  '  | x | y |',
+  '  | - | - |',
+  '  | 1 | 2 |',
+  '',
+  'Outro.',
+].join('\n')
+
+test("a reply's table has a copy button per format, copying the whole table", async ($, on) => {
+  world(on, { clock: false })
+  const clock = mock.clock(on)
+  const copied: string[] = []
+  on('ui.copy', ($, e) => {
+    copied.push(e.text)
+    return { value: { isCopied: true } }
+  })
+
+  await $.session.start(start)
+
+  const ui = await $.ui.mount({ ...REPLY, props: { text: TABLES, isFirstOfReply: true }, surface: 'terminal', viewport: FULLSCREEN })
+  const long = 'a long note '.repeat(20).trim()
+  const texts = {
+    // as written: the escaped pipe, the inline markdown, the long cell
+    md: TABLES.split('\n').slice(2, 6).join('\n'),
+    tsv: `Key\tNotes\na | b\t${long}\nc\t`,
+    csv: `Key,Notes\na | b,${long}\nc,`,
+    jira: `||Key||Notes||\n|*a* \\| b|${long}|\n|{{c}}| |`,
+  }
+  for (const [name, text] of Object.entries(texts)) {
+    const key = `table0-${name}`
+    expect((await ui.find({ type: 'Button', key }))?.props).toMatchObject({ label: `${COPY_GLYPH} ${name}`, plain: true, dimColor: true })
+    await ui.press({ key })
+    expect(copied.at(-1)).toBe(text)
+    await ui.redraw()
+    expect((await ui.find({ type: 'Button', key }))?.props.label).toBe(`${COPIED_GLYPH} ${name}`)
+    expect((await ui.find({ type: 'Button', key: `table1-${name}` }))?.props.label).toBe(`${COPY_GLYPH} ${name}`)
+    await clock.advance(COPIED_MS)
+  }
+
+  // the second one's indent dropped; the fence between them keeps its own button
+  await ui.press({ key: 'table1-md' })
+  expect(copied.at(-1)).toBe('| x | y |\n| - | - |\n| 1 | 2 |')
+  await ui.press({ key: 'code0' })
+  expect(copied.at(-1)).toBe('ls')
+  await clock.advance(COPIED_MS)
+  await ui.unmount()
+})
+
+const tableOf = (...cells: string[]) => ({ header: ['h'], align: ['left' as const], rows: cells.map(cell => [cell]) })
+
+test('TSV and CSV: the plain text of a cell, quoted where the format needs it', () => {
+  const table = tableOf('say "hi", you', '"q" first', '[docs](https://x.io) <https://y.io>', '**b** *i* ~~s~~ `**kw** a_b`', '2*3*4 snake_case_x', 'one<br>two', '\\*literal\\*')
+  expect(csvOf(table).split('\n')).toEqual(['h', '"say ""hi"", you"', '"""q"" first"', 'docs https://y.io', 'b i s **kw** a_b', '2*3*4 snake_case_x', 'one two', '*literal*'])
+  expect(tsvOf(table).split('\n').slice(0, 3)).toEqual(['h', 'say "hi", you', '"""q"" first"'])
+})
+
+test("Jira: the inline markdown as Jira's own, its marks in a literal text escaped", () => {
+  const table = tableOf('**b** *i* _j_ ~~s~~', '`GET /a/{id}`', '[docs](https://x.io/a|b)', '<https://y.io>', '{x} [y] a|b 2*3', 'snake_case', 'one<br>two', '**see `x`**', '**a** and **b**', '')
+  expect(jiraOf(table).split('\n')).toEqual([
+    '||h||',
+    '|*b* _i_ _j_ -s-|',
+    '|{{GET /a/\\{id\\}}}|',
+    '|[docs|https://x.io/a%7Cb]|',
+    '|[https://y.io]|',
+    '|\\{x\\} \\[y\\] a\\|b 2\\*3|',
+    '|snake_case|',
+    '|one\\\\ two|',
+    '|*see {{x}}*|',
+    '|*a* and *b*|',
+    '| |',
+  ])
+})
+
+test("off the fullscreen terminal a table has no copy button", async ($, on) => {
+  world(on)
+  await $.session.start(start)
+
+  const ui = await $.ui.mount({ ...REPLY, surface: 'terminal', viewport: { ...FULLSCREEN, isFullscreen: false } })
+  expect(await ui.find({ type: 'Text', text: '┌' })).toBeDefined()
+  expect(await ui.find({ type: 'Button', key: 'table0-md' })).toBeUndefined()
   await ui.unmount()
 })

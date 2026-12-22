@@ -5,12 +5,15 @@
 // column in from the border (`COPY_RIGHT`), not pressed against it: offsets
 // of -1 put it outside the frame, where nothing showed on screen.
 // A code fence in a reply has a `⧉` of its own, at its left, that copies the
-// fence's lines alone (`codeButtons`); a shell session's, its commands alone
-// (`commandsOf`). A press shows `✓` there for a moment. Drawn in the
+// fence's lines alone (`partButtons`); a shell session's, its commands alone
+// (`commandsOf`). A markdown table has a row of them over it, copying the whole
+// table, whatever of it the screen cut or wrapped: its markdown as written, TSV,
+// CSV, Jira's markup (`formats.ts`). A press shows `✓` there for a moment. Drawn in the
 // fullscreen terminal alone, the one that takes clicks; on a desktop surface and
 // on the main screen the frame stays as it is
 import type { EngineInterface, RenderInput, RenderSurface } from 'claude-code'
 import { atom, memberOf, read, update } from 'claude-code'
+import { TABLE_FORMATS } from './formats'
 import { toolLine } from './history'
 import type { Part } from './table'
 
@@ -66,15 +69,16 @@ export async function copyCorner($: EngineInterface, e: RenderInput<'UserMessage
 // transcript row's requestId, a history pane's message), `text` gives the text
 // at the press (a history pane's tool call reads its call and result then);
 // `key` the Button's own, one per button where a site holds several;
-// `isInline` leaves its placing to the caller (a code fence's own column)
-export async function copyButton($: EngineInterface, e: { surface: RenderSurface; viewport?: { isFullscreen?: boolean } }, text: () => Promise<string>, id: string, key: string, isInline = false) {
+// `isInline` leaves its placing to the caller (a code fence's own column, a
+// table's row); `label` stands after the glyph
+export async function copyButton($: EngineInterface, e: { surface: RenderSurface; viewport?: { isFullscreen?: boolean } }, text: () => Promise<string>, id: string, key: string, { isInline = false, label = '' } = {}) {
   if (e.surface !== 'terminal' || e.viewport?.isFullscreen !== true) return null
   const isDone = (await read($, memberOf(copied, { requestId: id }))) ?? false
   const { Box, Button } = $.ui.resolve(e as RenderInput<'Pane'>)
   const button = (
     <Button
       key={key}
-      label={isDone ? COPIED_GLYPH : COPY_GLYPH}
+      label={`${isDone ? COPIED_GLYPH : COPY_GLYPH}${label && ` ${label}`}`}
       plain
       dimColor={!isDone}
       onPress={press => void text().then(one => copyText($, press.surface, one, id)).catch(() => undefined)}
@@ -89,8 +93,6 @@ export async function copyButton($: EngineInterface, e: { surface: RenderSurface
   )
 }
 
-// a copy button per code fence of a reply block, in order: each copies the
-// fence's lines alone, without its markers; null where buttons are not drawn
 // the fences whose lines are a shell's; an untagged fence is one when its first line is a command
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'fish', 'shell', 'console', 'terminal', 'shell-session', 'sh-session', 'shellsession'])
 // a command line as a shell session shows it: `$ ` or `% ` and the command
@@ -117,8 +119,25 @@ export function commandsOf(lang: string, code: string) {
   return commands.join('\n')
 }
 
-export async function codeButtons($: EngineInterface, e: RenderInput<'AssistantMessage'>, parts: Part[]) {
-  const fences = parts.flatMap(part => part.kind === 'code' ? [commandsOf(part.lang, part.code)] : [])
-  return Promise.all(fences.map((code, n) =>
-    code.trim() === '' ? null : copyButton($, e, () => Promise.resolve(code), `${e.requestId}:code${n}`, `code${n}`, true)))
+// the copy buttons of each part of a reply block: a code fence's copies its
+// lines alone, without its markers; a table has a row of them, one per format
+// (`TABLE_FORMATS`), each labelled with its name; null for prose, an empty
+// fence, and where buttons are not drawn
+export async function partButtons($: EngineInterface, e: RenderInput<'AssistantMessage'>, parts: Part[]) {
+  const { Box } = $.ui.resolve(e)
+  const count = { code: 0, table: 0 }
+  const button = (name: string, text: string, label = '') =>
+    copyButton($, e, () => Promise.resolve(text), `${e.requestId}:${name}`, name, { isInline: true, label })
+
+  return Promise.all(parts.map(async part => {
+    if (part.kind === 'text') return null
+    const name = `${part.kind}${count[part.kind]++}`
+    if (part.kind === 'code') {
+      const text = commandsOf(part.lang, part.code)
+      return text.trim() === '' ? null : button(name, text)
+    }
+    const row = await Promise.all(TABLE_FORMATS.map(format => button(`${name}-${format.name}`, format.textOf(part), format.name)))
+    if (row.some(one => one === null)) return null
+    return <Box flexDirection="row" flexWrap="wrap" columnGap={2}>{row}</Box>
+  }))
 }

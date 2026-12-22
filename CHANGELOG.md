@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.79.0] - 2026-12-22
+
+### Added
+
+- Every table in Claude's reply has copy buttons over it in the fullscreen terminal, `⧉ md`, `⧉ tsv`, `⧉ csv` and `⧉ jira`: a click copies that table alone, whole even where it is wrapped or does not fit the screen, as its markdown, as TSV or CSV for a spreadsheet, or as Jira's table markup, and shows `✓` for a moment.
+
 ## [1.78.1] - 2026-12-22
 
 ### Fixed

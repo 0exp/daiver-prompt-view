@@ -290,6 +290,46 @@ $ npm test
 An empty code block gets no button. Like the corner's, the button is drawn in
 the fullscreen terminal with the frames on.
 
+Each table in Claude's reply has a row of copy buttons of its own, over it, one
+per format. A click copies that table alone, and always the whole of it, even
+where its cells are wrapped or cut to fit the screen:
+
+```
+⧉ md  ⧉ tsv  ⧉ csv  ⧉ jira
+┌───────┬────────────┐
+│ Key   │ Value      │
+├───────┼────────────┤
+│ alpha │ one, two   │
+└───────┴────────────┘
+```
+
+| Click | Copies the table as | For |
+| --- | --- | --- |
+| `⧉ md` | its markdown, as Claude wrote it | another chat, a markdown editor |
+| `⧉ tsv` | tab-separated values | pasting straight into Excel, Google Sheets, Numbers |
+| `⧉ csv` | comma-separated values, a cell with a comma or a quote in `"` | a `.csv` file, an import |
+| `⧉ jira` | Jira's wiki markup | a Jira description or comment in the text mode |
+
+With `alpha` written as `` `alpha` `` and `one` as `**one**`, the table above copies as:
+
+```
+| Key | Value |              ⧉ md
+| --- | --- |
+| `alpha` | **one**, two |
+
+Key,Value                    ⧉ csv
+alpha,"one, two"
+
+||Key||Value||               ⧉ jira
+|{{alpha}}|*one*, two|
+```
+
+TSV and CSV hold each cell's plain text: bold, code and other marks are dropped,
+a link leaves its label alone. In Jira's markup they become Jira's own: bold
+`*x*`, italic `_x_`, code `{{x}}`, a link `[label|url]`, a struck text `-x-`.
+Like the others, these buttons are drawn in the fullscreen terminal with the
+frames on.
+
 ## Buttons
 
 A row above the prompt with three switches, each showing where it stands (the

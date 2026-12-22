@@ -9,11 +9,12 @@
 // by the mod (`table.tsx`): its text as the engine's markdown, its tables fitted
 // to the frame. The frame's top right corner holds the copy button (`copy.tsx`).
 // In the fullscreen terminal, the one that takes clicks, a block with a code
-// fence is drawn by the mod too, each fence with a copy button of its own
+// fence is drawn by the mod too; each fence and each table has copy buttons of
+// its own there
 import type { On } from 'claude-code'
 import { config, frameStyle } from '../shared/config'
 import { hexOf, THEMES } from '../shared/themes'
-import { codeButtons, copyCorner } from './copy'
+import { copyCorner, partButtons } from './copy'
 import { drawReply, partsOf } from './table'
 
 export function registerReply(on: On) {
@@ -23,7 +24,7 @@ export function registerReply(on: On) {
     const frame = { borderStyle: frameStyle(), borderColor: hexOf(THEMES[config.theme]!.reply), paddingX: 1, marginTop: 1 }
 
     const parts = e.surface === 'terminal' && !e.props.isSummary ? partsOf(e.props.text) : []
-    const buttons = await codeButtons($, e, parts)
+    const buttons = await partButtons($, e, parts)
     if (parts.some(part => part.kind === 'table') || buttons.some(button => button !== null)) {
       const t = $.ui.resolve(e)
       const { Box } = t

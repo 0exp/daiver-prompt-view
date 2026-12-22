@@ -11,8 +11,9 @@ export type Align = 'left' | 'center' | 'right'
 export type Table = { header: string[]; align: Align[]; rows: string[][] }
 // a code fence: `text` the fence as written (its markers, info string and
 // lines, moved left by the fence's own indent), `code` its lines alone, `lang`
-// the info string's first word, lowercased ('' with none)
-export type Part = { kind: 'text'; text: string } | { kind: 'table'; table: Table } | { kind: 'code'; text: string; code: string; lang: string }
+// the info string's first word, lowercased ('' with none). A table's `text` is
+// its markdown as written, moved left by the header's indent
+export type Part = { kind: 'text'; text: string } | { kind: 'table'; text: string; table: Table } | { kind: 'code'; text: string; code: string; lang: string }
 
 type Els = Pick<Elements['terminal'], 'Box' | 'Text' | 'Markdown'>
 
@@ -97,6 +98,7 @@ export function partsOf(text: string): Part[] {
       flush()
       const align = cellsOf(next).map(alignOf)
       const rows: string[][] = []
+      const start = i
       i += 2
       while (i < lines.length && lines[i]!.includes('|') && lines[i]!.trim() && !FENCE.test(lines[i]!)) {
         const cells = cellsOf(lines[i]!)
@@ -104,7 +106,9 @@ export function partsOf(text: string): Part[] {
         i++
       }
       i--
-      parts.push({ kind: 'table', table: { header, align, rows } })
+      const indent = line.length - line.trimStart().length
+      const source = lines.slice(start, i + 1).map(one => one.replace(new RegExp(`^\\s{0,${indent}}`), '').trimEnd()).join('\n')
+      parts.push({ kind: 'table', text: source, table: { header, align, rows } })
       continue
     }
     prose.push(line)
@@ -205,22 +209,30 @@ export function drawTable(t: Els, table: Table) {
 
 // a reply block drawn by the mod: the bullet that opens a reply, then each run
 // of text as the engine's markdown, each table as above, and each code fence
-// as the engine's markdown with its copy button (`buttons`, one per fence in
-// order, null where none is drawn) in a column of its own at the left, so it
-// never covers the code
+// as the engine's markdown. `buttons` holds each part's copy buttons, null where
+// none is drawn: a fence's in a column of its own at the left, a table's a row
+// over it, so neither covers anything and a table keeps the frame's width
 export function drawReply(t: Els, parts: Part[], isFirstOfReply: boolean, buttons: unknown[] = []) {
   const { Box, Text, Markdown } = t
-  let fence = 0
-  const code = (text: string) => {
-    const button = buttons[fence++] ?? null
-    if (button === null) return <Markdown text={text} />
+  const draw = (part: Part, n: number) => {
+    const body = part.kind === 'table' ? drawTable(t, part.table) : <Markdown text={part.text} />
+    const button = buttons[n] ?? null
+    if (button === null) return body
+    if (part.kind === 'table') {
+      return (
+        <Box flexDirection="column">
+          {button as never}
+          {body}
+        </Box>
+      )
+    }
     return (
       <Box flexDirection="row">
         <Box flexShrink={0} marginRight={1}>
           {button as never}
         </Box>
         <Box flexDirection="column" flexGrow={1} flexShrink={1}>
-          <Markdown text={text} />
+          {body}
         </Box>
       </Box>
     )
@@ -231,7 +243,7 @@ export function drawReply(t: Els, parts: Part[], isFirstOfReply: boolean, button
         <Text>{isFirstOfReply ? '●' : ' '}</Text>
       </Box>
       <Box flexDirection="column" flexGrow={1} flexShrink={1} gap={1}>
-        {parts.map(part => part.kind === 'table' ? drawTable(t, part.table) : part.kind === 'code' ? code(part.text) : <Markdown text={part.text} />)}
+        {parts.map(draw)}
       </Box>
     </Box>
   )
