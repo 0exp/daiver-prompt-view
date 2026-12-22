@@ -209,3 +209,30 @@ test("the doctor tells what the sprite's timer and repaints came to", { options:
   expect(line).toBe('sprite: moving, last tick 0 ms ago, 3 ticks, timer restarted 0; repaints sent 3, taken 2, refused 1 (last: not mounted), failed 0, waiting 0')
   await ui.unmount()
 })
+
+test('Clawd waves while the session waits for the person, and rests once it does not', { options: { clodikStyle: 'sprite', clodikAnimation: 'jump' } }, async ($, on) => {
+  world(on, { clock: false })
+  const clock = mock.clock(on)
+  const blits: string[] = []
+  on('ui.blit', ($, e) => {
+    if ('cells' in e) blits.push(e.cells)
+    return { value: {} }
+  })
+
+  await $.session.start(start)
+  const ui = await $.ui.mount(BAND)
+  const rest = frameCells(undefined)
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  await clock.advance(300)
+  expect(blits.length).toBe(3)
+  expect(blits).not.toContain(rest)
+  const waved = blits.at(-1)
+
+  await $.session.state({ status: 'idle' })
+  await clock.advance(100)
+  expect(blits.at(-1)).toBe(rest)
+  expect(waved).not.toBe(rest)
+  await clock.advance(500)
+  expect(blits.length).toBe(4)
+  await ui.unmount()
+})

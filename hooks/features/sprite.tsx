@@ -8,7 +8,7 @@
 import type { EngineInterface } from 'claude-code'
 import { ANIMATIONS, clodikStyleNow, config } from '../shared/config'
 import { THEMES } from '../shared/themes'
-import { isMainBusy } from './agents'
+import { isAskingPerson, isMainBusy } from './agents'
 
 export const SPRITE_COLUMNS = 11
 export const SPRITE_ROWS = 4
@@ -315,12 +315,13 @@ function base64(bytes: Uint8Array) {
 
 // frame f of the animation as a Raster's cells, in the theme's colors (its
 // welcome logo's Clawd and eyes, its matrix rain); idle, Clawd at rest. With
-// random, each animation counts its frames from its own start
+// random, each animation counts its frames from its own start. While the session
+// waits for the person he waves, whatever the option
 export function frameCells(f: number | undefined) {
   const theme = THEMES[config.theme]!
   const paint = { body: rgbOf(theme.welcome.clawd), eye: rgbOf(theme.welcome.eyes), rain: rgbOf(theme.matrix) }
   const local = f === undefined ? 0 : config.animation === 'random' ? f % RANDOM_FRAMES : f
-  const frame = f === undefined ? { pixels: pixelsOf(POSES.rest) } : ANIMATE[animationAt(f)]!(local, paint)
+  const frame = f === undefined ? { pixels: pixelsOf(POSES.rest) } : ANIMATE[isAskingPerson() ? 'wave' : animationAt(f)]!(local, paint)
   const canvas = new Int32Array(W * H).fill(NONE)
 
   for (const p of frame.pixels) {
@@ -334,7 +335,7 @@ export function frameCells(f: number | undefined) {
 // whether the sprite is drawn (the clodikStyle option's `sprite`, or the panel
 // on), and whether it moves now
 export const isSprite = () => config.clodik && clodikStyleNow() === 'sprite'
-const isMoving = () => isSprite() && (config.animate || isMainBusy())
+const isMoving = () => isSprite() && (config.animate || isMainBusy() || isAskingPerson())
 
 // the band's requestId the sprite was last drawn under (blit names it), what
 // was last painted there (the frame's number, or rest), the timer and when it

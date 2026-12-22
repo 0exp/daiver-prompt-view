@@ -46,7 +46,9 @@ bottom one.
    - `main`: the main loop: `thinking` while its turn runs, `tool:<name>` while
      one of its tool calls runs, `waiting` once the turn ended while background
      work is still pending, running or waiting, `idle` once the turn ended and
-     nothing is in flight; while it works, the time spent on the current prompt,
+     nothing is in flight; `waiting for you:<what>` while the session waits for
+     your answer (`waiting for you:permission prompt`, `waiting for you:input
+     needed`), Clawd waving at you meanwhile; while it works, the time spent on the current prompt,
      e.g. `(1m05s)`; once idle, the last prompt's time, e.g. `(ltt:2m10s)`.
    - `agents`: everything in flight besides the main loop; `sub` subagents and
      teammates, `sh` background shell commands, `mon` monitors. While only the
@@ -382,6 +384,7 @@ after the command.
 
 Option `clodikAnimate` (Animate Clawd always), default `off`: Clawd moves only
 while Claude Code is busy (the agents line's main loop is anything but `idle`).
+While the session waits for your answer he waves, whatever the options say.
 
 | Usage | Result |
 | --- | --- |

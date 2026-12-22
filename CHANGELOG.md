@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.77.0] - 2026-12-22
+
+### Added
+
+- The agents line says when the session waits for your answer and on what, as `main:waiting for you:permission prompt`, instead of a running tool; a dialog you opened yourself does not count.
+- Clawd waves while the session waits for your answer, in the status line and as a sprite, whatever animation is picked.
+
 ## [1.76.0] - 2026-12-22
 
 ### Added

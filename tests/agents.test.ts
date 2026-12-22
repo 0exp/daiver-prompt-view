@@ -102,3 +102,18 @@ test("a subagent with no effort of its own shows the one its last request carrie
   const plain = agents()!.replace(/\x1b\[[0-9;]*m/g, '')
   expect(plain.split('\n')[1].startsWith('-> (opus-5.5:high:none) general-purpose (time:')).toBe(true)
 })
+
+test('the line says when the session waits for the person and on what, a dialog of their own aside', async ($, on) => {
+  const { agents } = world(on)
+  const plain = () => agents()!.replace(/\x1b\[[0-9;]*m/g, '').split(' │ ')[0]
+
+  await $.session.start(start)
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  expect(plain()).toBe('⚙ main:waiting for you:permission prompt')
+  await $.session.state({ status: 'waiting', waitingFor: 'dialog open' })
+  expect(plain()).toBe('⚙ main:idle')
+  await $.session.state({ status: 'waiting', waitingFor: 'input needed' })
+  expect(plain()).toBe('⚙ main:waiting for you:input needed')
+  await $.session.state({ status: 'idle' })
+  expect(agents()).toBe(IDLE)
+})

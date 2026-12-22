@@ -100,6 +100,12 @@ let main: Main = 'idle'
 // whether the main loop is busy now, as the agents line says (Clawd's sprite moves then)
 export const isMainBusy = () => main !== 'idle'
 const mainTools: string[] = []
+// what the session waits on the person for (`permission prompt`, `input
+// needed`, ...), as session.state says; a dialog the person opened themselves
+// (/config, /model) does not count
+let asked: string | undefined
+// whether the session waits for the person now (Clawd waves then)
+export const isAskingPerson = () => asked !== undefined
 // when the main loop left idle: the run time of the current prompt
 let mainSince: number | undefined
 // the run time of the last finished prompt, shown while idle
@@ -137,7 +143,9 @@ async function refresh($: EngineInterface) {
   const busy = byState.pending + byState.running + byState.waiting
   const mainState = main === 'idle' && busy > 0 ? 'waiting' : main
   const mainLabel =
-    tool !== undefined
+    asked !== undefined
+      ? `${MAIN_COLOR('waiting')}waiting for you:${asked}`
+      : tool !== undefined
       ? `${MAIN_COLOR('tool')}tool:${tool}`
       : `${MAIN_COLOR(mainState)}${mainState}`
   const mainTime =
@@ -235,6 +243,15 @@ export function forgetNotifiedTasks(e: PromptSubmitInput) {
 }
 
 export function registerAgents(on: On) {
+  // the session starts or stops waiting for the person: the line says so at once
+  on('session.state', async ($, e, next) => {
+    asked = e.status === 'waiting' && e.waitingFor !== 'dialog open' ? (e.waitingFor ?? 'input needed') : undefined
+    await refresh($)
+    await wakeSprite($)
+
+    return next(e)
+  }).catch(($, e, next) => next(e))
+
   // the main loop's output style, for a fork's line
   on('prompt.compose', (_$, e, next) => {
     markSeen('prompt.compose')

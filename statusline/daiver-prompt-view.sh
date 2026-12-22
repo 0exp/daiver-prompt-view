@@ -641,19 +641,21 @@ if [ "$o_clodik" != false ]; then
 
   # the clodikAnimate option (/daiver-prompt-view:clodik:animate): animate
   # whether busy or not; else while the agents line's main loop is not idle
-  # (its first line, the color escapes taken out by the shell)
-  if [ "$o_animate" = true ]; then
-    busy=1
-  else
-    s=$first t=''
-    while :; do
-      case "$s" in
-        *"$e["*) t="$t${s%%"$e["*}" s=${s#*"$e["} s=${s#*m} ;;
-        *) t="$t$s"; break ;;
-      esac
-    done
-    case "$t" in *main:idle*) ;; *main:*) busy=1 ;; esac
-  fi
+  # (its first line, the color escapes taken out by the shell); while the
+  # session waits for the person, he waves, whatever the options say
+  s=$first t=''
+  while :; do
+    case "$s" in
+      *"$e["*) t="$t${s%%"$e["*}" s=${s#*"$e["} s=${s#*m} ;;
+      *) t="$t$s"; break ;;
+    esac
+  done
+  case "$t" in
+    *'main:waiting for you'*) busy=1 animation=wave ;;
+    *main:idle*) ;;
+    *main:*) busy=1 ;;
+  esac
+  [ "$o_animate" = true ] && busy=1
 
   if [ -n "$busy" ]; then
     # random: a new one every 8 seconds, never the same twice in a row

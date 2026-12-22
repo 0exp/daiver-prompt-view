@@ -42,6 +42,7 @@ export function world(on: On, { configRows = true, clock: hasClock = true, setti
   on('agent.list', () => (agentsDown ? { deny: 'no session is bound in this process' } : { value: live }))
   on('session.id', () => ({ value: session.id }))
   on('session.usage', () => ({ value: { ...usage } }))
+  on('session.state', ($, e) => ({ status: e.status }))
   on('session.measure', ($, e) => ({ changed: e.changed }))
   on('session.authorize', () => ({ value: auth.value }))
   on('session.cwd', () => ({ value: '/home/me/proj' }))
