@@ -4,6 +4,8 @@
 // A tool call copies as the call and its result (`toolText`). It stands one
 // column in from the border (`COPY_RIGHT`), not pressed against it: offsets
 // of -1 put it outside the frame, where nothing showed on screen.
+// A reply's corner has a second one before it, `⧉ jira`: the whole block as
+// Jira's markup (`replyCorner`).
 // A code fence in a reply has a `⧉` of its own, at its left, that copies the
 // fence's lines alone (`partButtons`); a shell session's, its commands alone
 // (`commandsOf`). A markdown table has a row of them over it, copying the whole
@@ -13,9 +15,10 @@
 // on the main screen the frame stays as it is
 import type { EngineInterface, RenderInput, RenderSurface } from 'claude-code'
 import { atom, memberOf, read, update } from 'claude-code'
-import { TABLE_FORMATS } from './formats'
+import { jiraMessage, TABLE_FORMATS } from './formats'
 import { toolLine } from './history'
 import type { Part } from './table'
+import { widthOf } from './table'
 
 // how long the ✓ stays after a press
 export const COPIED_MS = 1500
@@ -63,6 +66,41 @@ export async function copyCorner($: EngineInterface, e: RenderInput<'UserMessage
   if (text.trim() === '') return null
 
   return copyButton($, e, () => Promise.resolve(text), e.requestId, 'copy')
+}
+
+// a reply's corner: `⧉ jira` and, at its right, the `⧉` every frame has
+export async function replyCorner($: EngineInterface, e: RenderInput<'AssistantMessage'>) {
+  const { text } = e.props
+  if (text.trim() === '') return null
+  const jira = await copyButton($, e, () => Promise.resolve(jiraMessage(text)), `${e.requestId}:jira`, 'copy-jira', { isInline: true, label: 'jira' })
+  const own = await copyButton($, e, () => Promise.resolve(text), e.requestId, 'copy', { isInline: true })
+  if (jira === null || own === null) return null
+  const { Box } = $.ui.resolve(e)
+
+  return (
+    <Box position="absolute" top={0} right={COPY_RIGHT} flexDirection="row" columnGap={2}>
+      {jira}
+      {own}
+    </Box>
+  )
+}
+
+// what the reply's corner takes of a row: `⧉ jira  ⧉` and a gap before it
+const CORNER_COLUMNS = 11
+// what else a row of the frame holds: two borders, two of padding, the bullet's two
+const FRAME_COLUMNS = 6
+
+// whether a reply's first row is too long to stand beside its corner: the frame
+// then gives the corner a row of its own, so it covers no text
+export function isCornerApart(parts: Part[], columns: number) {
+  const first = parts[0]
+  if (first === undefined) return false
+  const room = columns - FRAME_COLUMNS - COPY_RIGHT - CORNER_COLUMNS
+  // a table's first row is its buttons', `⧉ md  ⧉ tsv  …`; a fence's `⧉ ` stands before its code
+  const width = first.kind === 'table' ? widthOf(TABLE_FORMATS.map(format => `${COPY_GLYPH} ${format.name}`).join('  '))
+    : first.kind === 'code' ? 2 + widthOf(first.code.split('\n')[0]!)
+    : widthOf(first.text.split('\n')[0]!)
+  return width > room
 }
 
 // the button itself, at a frame's top right: `id` names what was copied (a

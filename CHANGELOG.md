@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.80.0] - 2026-12-25
+
+### Added
+
+- Claude's replies have a second copy button in the fullscreen terminal, `⧉ jira`, beside `⧉`: a click copies the whole message as Jira's markup (headings, lists, tables, code blocks, quotes, links), ready to paste into a description or a comment.
+
+### Changed
+
+- The copy buttons of Claude's replies never cover the text: where the first line reaches them, they stand on a row of their own above it.
+
 ## [1.79.0] - 2026-12-22
 
 ### Added

@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { COPIED_GLYPH, COPIED_MS, COPY_GLYPH, COPY_RIGHT, commandsOf, toolText } from '../hooks/features/copy'
-import { csvOf, jiraOf, tsvOf } from '../hooks/features/formats'
+import { COPIED_GLYPH, COPIED_MS, COPY_GLYPH, COPY_RIGHT, commandsOf, isCornerApart, toolText } from '../hooks/features/copy'
+import { csvOf, jiraMessage, jiraOf, tsvOf } from '../hooks/features/formats'
+import { partsOf } from '../hooks/features/table'
 import { start, world } from './world'
 
 const FULLSCREEN = { columns: 100, rows: 40, isFullscreen: true }
@@ -386,4 +387,76 @@ test("off the fullscreen terminal a table has no copy button", async ($, on) => 
   expect(await ui.find({ type: 'Text', text: '┌' })).toBeDefined()
   expect(await ui.find({ type: 'Button', key: 'table0-md' })).toBeUndefined()
   await ui.unmount()
+})
+
+test("a reply's corner copies it as Jira's markup too, the prompt's does not", async ($, on) => {
+  world(on, { clock: false })
+  const clock = mock.clock(on)
+  const copied: string[] = []
+  on('ui.copy', ($, e) => {
+    copied.push(e.text)
+    return { value: { isCopied: true } }
+  })
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+
+  await $.session.start(start)
+
+  const ui = await $.ui.mount({ ...REPLY, surface: 'terminal', viewport: FULLSCREEN })
+  expect((await ui.find({ type: 'Button', key: 'copy-jira' }))?.props).toMatchObject({ label: `${COPY_GLYPH} jira`, plain: true, dimColor: true })
+  await ui.press({ key: 'copy-jira' })
+  expect(copied).toEqual(['Done.\n\n||a||b||\n|1|2|'])
+  await ui.redraw()
+  expect((await ui.find({ type: 'Button', key: 'copy-jira' }))?.props.label).toBe(`${COPIED_GLYPH} jira`)
+  expect((await ui.find({ type: 'Button', key: 'copy' }))?.props.label).toBe(COPY_GLYPH)
+  await clock.advance(COPIED_MS)
+  await ui.unmount()
+
+  const prompt = await $.ui.mount({ ...PROMPT, surface: 'terminal', viewport: FULLSCREEN })
+  expect(await prompt.find({ type: 'Button', key: 'copy-jira' })).toBeUndefined()
+  await prompt.unmount()
+})
+
+test("a reply's corner stands on a row of its own where the first line reaches it", async ($, on) => {
+  world(on)
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+
+  await $.session.start(start)
+
+  for (const [text, isFullscreen, paddingTop] of [['short', true, 0], ['long '.repeat(30), true, 1], ['long '.repeat(30), false, 0]] as const) {
+    const ui = await $.ui.mount({ ...REPLY, props: { text, isFirstOfReply: true }, surface: 'terminal', viewport: { ...FULLSCREEN, isFullscreen } })
+    expect((await ui.find({ type: 'Box' }))?.props.paddingTop).toBe(paddingTop)
+    await ui.unmount()
+  }
+
+  expect(isCornerApart(partsOf('x'.repeat(82)), 100)).toBe(false)
+  expect(isCornerApart(partsOf('x'.repeat(83)), 100)).toBe(true)
+  // the first line alone counts
+  expect(isCornerApart(partsOf(`short\n${'x'.repeat(200)}`), 100)).toBe(false)
+  expect(isCornerApart(partsOf(`\`\`\`\n${'x'.repeat(81)}\n\`\`\``), 100)).toBe(true)
+  expect(isCornerApart(partsOf('| a |\n| - |\n| 1 |'), 40)).toBe(true)
+})
+
+test("a whole message as Jira's markup", () => {
+  const cases: [string, string][] = [
+    ['## A **b** ##\ntext {x}', 'h2. A *b*\ntext \\{x\\}'],
+    // nested and loose lists, an item's own second paragraph
+    ['Intro:\n\n- a\n  - b\n    1. c\n- d\n\n- e\n\n  more\n\nafter', 'Intro:\n\n* a\n** b\n**# c\n* d\n* e\nmore\n\nafter'],
+    ['1. a\n   - b\n2. c', '# a\n#* b\n# c'],
+    ['- a\n1. b', '* a\n# b'],
+    ['- [ ] a\n- [x] b', '* ☐ a\n* ☑ b'],
+    // a list a fence cuts keeps its numbers
+    ['1. a\n   ```ts\n   x = 1\n   ```\n2. b\n   - c\n3. d', '# a\n\n{code:javascript}\nx = 1\n{code}\n\n2. b\n* c\n\n3. d'],
+    ['```\nplain **x**\n```', '{noformat}\nplain **x**\n{noformat}'],
+    ['```mermaid\na\n```', '{noformat}\na\n{noformat}'],
+    ['```java\n"{code}"\n```', '{noformat}\n"{code}"\n{noformat}'],
+    ['> a **b**\n> - c\n\n---\nend', '{quote}\na *b*\n* c\n{quote}\n\n----\nend'],
+    ['See [d](https://x.io) and `a_b`', 'See [d|https://x.io] and {{a_b}}'],
+  ]
+  for (const [markdown, jira] of cases) expect(jiraMessage(markdown)).toBe(jira)
 })

@@ -236,13 +236,32 @@ its markdown as written, with nothing of the frame:
 | Frame | A click on `⧉` copies |
 | --- | --- |
 | Your prompt | the prompt as you typed it |
-| A block of Claude's reply | that block's text, its markdown (`**bold**`, tables, fences) as written |
+| A block of Claude's reply | that block's text, its markdown (`**bold**`, tables, fences) as written; `⧉ jira` beside it copies the block as Jira's markup |
 | A Bash call | `$ <command>`, the whole command, then a blank line and its output (stdout, then stderr) once it ended |
 | Any other tool call | the call as the history pane names it (`Read(/a/b.ts)`), then a blank line and its result (text as it is, else JSON) |
 | A slash command's output | the text the command printed |
 
 For a moment after the click the corner shows `✓`. On the main screen, which
 takes no clicks, and with the frames hidden there is no button.
+
+Claude's replies have a second button there, `⧉ jira  ⧉`: a click on `⧉ jira`
+copies the same block as Jira's wiki markup, for a description or a comment in
+Jira's text mode. Where the reply's first line is long enough to reach the
+buttons, they stand on a row of their own above it.
+
+| In the reply | `⧉ jira` copies |
+| --- | --- |
+| `## Title` | `h2. Title` |
+| `**bold**`, `*italic*`, `~~struck~~` | `*bold*`, `_italic_`, `-struck-` |
+| `` `code` `` | `{{code}}` |
+| `[docs](https://x.io)` | `[docs\|https://x.io]` |
+| `- item`, nested `- item` | `* item`, `** item` |
+| `1. item` | `# item`; a list that starts past 1 keeps its numbers as text |
+| `- [ ] task`, `- [x] task` | `* ☐ task`, `* ☑ task` |
+| `> quote` | `{quote}` around the text |
+| `---` | `----` |
+| a code block | `{code:sql}` in a language Jira highlights (TypeScript as `javascript`), else `{noformat}` |
+| a table | `\|\|Key\|\|Value\|\|` and `\|a\|b\|` rows |
 
 Each code block in Claude's reply has a `⧉` of its own, at its left, in a
 column beside the code's first line, so it never covers a line. A click copies that block's

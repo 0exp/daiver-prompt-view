@@ -1,8 +1,10 @@
 // formats: a reply's markdown table as the text of another place: TSV and CSV
 // for a spreadsheet, each cell as the plain text it shows, and Jira's wiki
 // markup, each cell's inline markdown turned into Jira's own. The table's
-// buttons (`partButtons` in `copy.tsx`) copy these
+// buttons (`partButtons` in `copy.tsx`) copy these. A whole reply turns into
+// Jira's markup too (`jiraMessage`), for the reply's corner (`replyCorner`)
 import type { Part, Table } from './table'
+import { partsOf } from './table'
 
 // how a format writes each piece of a cell's inline markdown; `text` a literal
 type Writer = {
@@ -105,6 +107,101 @@ export const csvOf = (table: Table) => sheetOf(table, ',', cell => /[",]/.test(c
 export function jiraOf(table: Table) {
   const line = (row: string[], mark: string) => mark + row.map(cell => write(JIRA, cell).trim() || ' ').join(mark) + mark
   return [line(table.header, '||'), ...table.rows.map(row => line(row, '|'))].join('\n')
+}
+
+// the languages Jira's {code} highlights, by the names a fence gives them; any
+// other makes Jira print an error over the block, so it goes in {noformat}
+const JIRA_LANGS: Record<string, string> = {
+  bash: 'bash', sh: 'bash', zsh: 'bash', fish: 'bash', shell: 'bash', console: 'bash',
+  c: 'c', cpp: 'c++', 'c++': 'c++', cs: 'c#', csharp: 'c#', 'c#': 'c#', css: 'css', erlang: 'erlang',
+  go: 'go', golang: 'go', groovy: 'groovy', haskell: 'haskell', html: 'html', java: 'java',
+  js: 'javascript', jsx: 'javascript', javascript: 'javascript', ts: 'javascript', tsx: 'javascript', typescript: 'javascript',
+  json: 'json', lua: 'lua', perl: 'perl', php: 'php', py: 'python', python: 'python', r: 'r',
+  rb: 'ruby', ruby: 'ruby', scala: 'scala', sql: 'sql', swift: 'swift', xml: 'xml', yaml: 'yaml', yml: 'yaml',
+}
+
+function jiraCode(lang: string, code: string) {
+  const name = Object.hasOwn(JIRA_LANGS, lang) && !code.includes('{code') ? JIRA_LANGS[lang] : undefined
+  return name === undefined ? `{noformat}\n${code}\n{noformat}` : `{code:${name}}\n${code}\n{code}`
+}
+
+const RULE = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/
+const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/
+const QUOTE = /^\s{0,3}>\s?/
+const ITEM = /^(\s*)(?:[-*+]|(\d+)[.)])\s+(.*)$/
+const TASK = /^\[([ xX])\]\s+/
+
+// prose, line by line. A list's marks are its levels' (`*` a bullet, `#` a
+// number); the blank lines between its items go, since Jira ends a list at one.
+// A numbered list that starts past 1 (one a code block has cut in two) keeps
+// its numbers as text: Jira would count it from 1 again
+function jiraProse(text: string) {
+  const lines = text.split('\n')
+  const out: string[] = []
+  let levels: { indent: number; mark: string }[] = []
+  let isGap = false
+  const add = (line: string) => {
+    if (isGap && out.length > 0) out.push('')
+    isGap = false
+    out.push(line)
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (line.trim() === '') {
+      isGap = true
+      continue
+    }
+    const heading = HEADING.exec(line)
+    if (heading || RULE.test(line)) {
+      levels = []
+      add(heading ? `h${heading[1]!.length}. ${write(JIRA, heading[2]!)}` : '----')
+      continue
+    }
+    if (QUOTE.test(line)) {
+      const quote: string[] = []
+      for (; i < lines.length && QUOTE.test(lines[i]!); i++) quote.push(lines[i]!.replace(QUOTE, ''))
+      i--
+      levels = []
+      add(`{quote}\n${jiraMessage(quote.join('\n'))}\n{quote}`)
+      continue
+    }
+    const item = ITEM.exec(line)
+    if (item) {
+      const indent = item[1]!.length
+      const number = item[2]
+      if (levels.length > 0) isGap = false
+      while (levels.length > 1 && indent < levels.at(-1)!.indent) levels.pop()
+      const level = levels.at(-1)
+      const isSame = level !== undefined && indent < level.indent + 2
+      const isKept = isSame && (level.mark === '*') === (number === undefined)
+      if (isSame && !isKept) levels.pop()
+      if (!isKept) levels.push({ indent, mark: number === undefined ? '*' : Number(number) === 1 ? '#' : '' })
+      const body = item[3]!
+      const task = TASK.exec(body)
+      const content = (task ? (task[1] === ' ' ? '☐ ' : '☑ ') : '') + write(JIRA, task ? body.slice(task[0].length) : body)
+      if (levels.at(-1)!.mark === '') {
+        // apart from a list over it, whose last item would take it in
+        if (/^[*#]+ /.test(out.at(-1) ?? '')) isGap = true
+        add(`${number}. ${content}`)
+      } else {
+        add(`${levels.map(one => one.mark).join('')} ${content}`)
+      }
+      continue
+    }
+    // an indented line goes on with its item, a line after a gap ends the list
+    if (levels.length > 0 && /^\s{2,}/.test(line)) isGap = false
+    else if (isGap) levels = []
+    add(write(JIRA, line.trim()))
+  }
+  return out.join('\n')
+}
+
+// a whole message's markdown as Jira's wiki markup
+export function jiraMessage(text: string): string {
+  return partsOf(text)
+    .map(part => part.kind === 'table' ? jiraOf(part.table) : part.kind === 'code' ? jiraCode(part.lang, part.code) : jiraProse(part.text))
+    .join('\n\n')
 }
 
 // a table's buttons, in order: the first copies its markdown as written
