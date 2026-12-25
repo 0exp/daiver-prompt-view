@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.81.0] - 2026-12-25
+
+### Added
+
+- Claude's replies have a third copy button in the fullscreen terminal, `⧉ gitlab`, beside `⧉ jira` and `⧉`: a click copies the whole message as GitLab's markdown, ready to paste into a merge request, an issue or a comment. Line breaks stay, `<tags>` outside code do not vanish, and an `@name` notifies nobody.
+
 ## [1.80.0] - 2026-12-25
 
 ### Added

@@ -18,7 +18,7 @@ export type Part = { kind: 'text'; text: string } | { kind: 'table'; text: strin
 type Els = Pick<Elements['terminal'], 'Box' | 'Text' | 'Markdown'>
 
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/
-const DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
+export const DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
 const ITEMS = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
 
 // a row's cells: outer pipes dropped, `\|` kept as a pipe, a pipe inside `code` kept

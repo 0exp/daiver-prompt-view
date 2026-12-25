@@ -236,7 +236,7 @@ its markdown as written, with nothing of the frame:
 | Frame | A click on `⧉` copies |
 | --- | --- |
 | Your prompt | the prompt as you typed it |
-| A block of Claude's reply | that block's text, its markdown (`**bold**`, tables, fences) as written; `⧉ jira` beside it copies the block as Jira's markup |
+| A block of Claude's reply | that block's text, its markdown (`**bold**`, tables, fences) as written; `⧉ jira` and `⧉ gitlab` beside it copy the block as Jira's markup and as GitLab's markdown |
 | A Bash call | `$ <command>`, the whole command, then a blank line and its output (stdout, then stderr) once it ended |
 | Any other tool call | the call as the history pane names it (`Read(/a/b.ts)`), then a blank line and its result (text as it is, else JSON) |
 | A slash command's output | the text the command printed |
@@ -244,7 +244,7 @@ its markdown as written, with nothing of the frame:
 For a moment after the click the corner shows `✓`. On the main screen, which
 takes no clicks, and with the frames hidden there is no button.
 
-Claude's replies have a second button there, `⧉ jira  ⧉`: a click on `⧉ jira`
+Claude's replies have two more buttons there, `⧉ jira  ⧉ gitlab  ⧉`. A click on `⧉ jira`
 copies the same block as Jira's wiki markup, for a description or a comment in
 Jira's text mode. Where the reply's first line is long enough to reach the
 buttons, they stand on a row of their own above it.
@@ -262,6 +262,19 @@ buttons, they stand on a row of their own above it.
 | `---` | `----` |
 | a code block | `{code:sql}` in a language Jira highlights (TypeScript as `javascript`), else `{noformat}` |
 | a table | `\|\|Key\|\|Value\|\|` and `\|a\|b\|` rows |
+
+A click on `⧉ gitlab` copies the block as GitLab's markdown, for a merge request,
+an issue or a comment. GitLab reads markdown itself, so most of the reply is
+copied as written; what GitLab would show differently is adjusted:
+
+| In the reply | `⧉ gitlab` copies |
+| --- | --- |
+| a line break inside a paragraph | the line with `\` at its end, GitLab's line break (it would join the lines otherwise) |
+| `<id>` outside code | `\<id>`, since GitLab drops an unknown tag; `<br>`, `<details>`, `<summary>`, `<kbd>`, `<sub>`, `<sup>` stay |
+| `@name` outside code | `\@name`, so nobody is notified by accident |
+| text right under a table | a blank line between them, so the text is not taken for a row |
+| `#12`, `!34` | as written: GitLab links them to the issue and the merge request |
+| headings, lists, tasks, quotes, tables, code blocks | as written |
 
 Each code block in Claude's reply has a `⧉` of its own, at its left, in a
 column beside the code's first line, so it never covers a line. A click copies that block's

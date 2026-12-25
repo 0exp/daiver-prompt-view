@@ -2,9 +2,10 @@
 // for a spreadsheet, each cell as the plain text it shows, and Jira's wiki
 // markup, each cell's inline markdown turned into Jira's own. The table's
 // buttons (`partButtons` in `copy.tsx`) copy these. A whole reply turns into
-// Jira's markup too (`jiraMessage`), for the reply's corner (`replyCorner`)
+// Jira's markup too (`jiraMessage`), and into GitLab's markdown
+// (`gitlabMessage`), for the reply's corner (`replyCorner`)
 import type { Part, Table } from './table'
-import { partsOf } from './table'
+import { cellsOf, DELIMITER, partsOf } from './table'
 
 // how a format writes each piece of a cell's inline markdown; `text` a literal
 type Writer = {
@@ -203,6 +204,78 @@ export function jiraMessage(text: string): string {
     .map(part => part.kind === 'table' ? jiraOf(part.table) : part.kind === 'code' ? jiraCode(part.lang, part.code) : jiraProse(part.text))
     .join('\n\n')
 }
+
+// what GitLab would take for its own in a line of prose: a tag it drops from
+// the page (`<id>`), a mention that notifies someone (`@name`). Matched before
+// them and kept as written: code, an escape, a link's target, a bare address,
+// the tags GitLab draws. References (`#12`, `!34`) stay live
+const GITLAB_INLINE = new RegExp([
+  '(`+).*?[^`]\\1(?!`)',
+  '\\\\.',
+  '\\]\\([^)]*\\)',
+  '<?https?://[^\\s>]+>?',
+  '</?(?:br|details|summary|kbd|sub|sup)\\b[^>]*>',
+  '(?<own><(?=[a-z/!?])|(?<![\\p{L}\\p{N}_./@-])@(?=[a-z0-9_]))',
+].join('|'), 'giu')
+
+const gitlabLine = (line: string) =>
+  line.replace(GITLAB_INLINE, (found, ...rest) => (rest.at(-1) as { own?: string }).own === undefined ? found : `\\${found}`)
+
+const QUOTES = /^(?:\s{0,3}>\s?)+/
+// a fence at any depth of a list; a backtick one has no backtick after its marks
+const FENCE_OPEN = /^\s*(?:(?:[-*+]|\d+[.)])\s+)*(`{3,}(?!.*`)|~{3,})/
+// lines no break may follow or stand before: a block of its own, a link's definition
+const APART = /^\s*(?:<\/?(?:details|summary)\b|\[[^\]]+\]:)/i
+
+// a whole message's markdown as GitLab shows it the way the terminal does:
+// GitLab joins the lines of a paragraph into one, so each but the last ends in
+// a `\`, its hard break. Code blocks and tables stay as written, a table
+// followed at once by text gets the blank line that ends it
+export function gitlabMessage(text: string) {
+  const lines = text.split('\n')
+  const bare = lines.map(line => line.replace(QUOTES, ''))
+  const isQuoted = (i: number) => QUOTES.test(lines[i]!)
+  const isTable = (i: number) => {
+    const next = bare[i + 1]
+    return bare[i]!.includes('|') && next !== undefined && DELIMITER.test(next) && cellsOf(next).length === cellsOf(bare[i]!).length
+  }
+  // whether a line is a paragraph's, or an item's, that the next may go on with
+  const isProse = (i: number) => {
+    const line = bare[i]!
+    return line.trim() !== '' && !HEADING.test(line) && !RULE.test(line) && !APART.test(line) && !FENCE_OPEN.test(line) && !isTable(i)
+  }
+  const out: string[] = []
+
+  for (let i = 0; i < lines.length; i++) {
+    const mark = FENCE_OPEN.exec(bare[i]!)?.[1]
+    if (mark !== undefined) {
+      out.push(lines[i]!)
+      for (i++; i < lines.length; i++) {
+        out.push(lines[i]!)
+        const end = bare[i]!.trim()
+        if (end.length >= mark.length && end === mark[0]!.repeat(end.length)) break
+      }
+      continue
+    }
+    if (isTable(i)) {
+      out.push(gitlabLine(lines[i]!), lines[i + 1]!)
+      for (i += 2; i < lines.length && bare[i]!.includes('|') && !FENCE_OPEN.test(bare[i]!); i++) out.push(gitlabLine(lines[i]!))
+      i--
+      if (i + 1 < lines.length && isProse(i + 1)) out.push(isQuoted(i) && isQuoted(i + 1) ? '>' : '')
+      continue
+    }
+    const goesOn = i + 1 < lines.length && isProse(i) && isProse(i + 1) && !ITEM.test(bare[i + 1]!)
+      && isQuoted(i) === isQuoted(i + 1) && !/(?:\\| {2}|<br\s*\/?>)$/i.test(lines[i]!)
+    out.push(gitlabLine(lines[i]!) + (goesOn ? '\\' : ''))
+  }
+  return out.join('\n')
+}
+
+// a reply's own buttons, before the `⧉` every frame has
+export const MESSAGE_FORMATS: { name: string; textOf: (text: string) => string }[] = [
+  { name: 'jira', textOf: jiraMessage },
+  { name: 'gitlab', textOf: gitlabMessage },
+]
 
 // a table's buttons, in order: the first copies its markdown as written
 export const TABLE_FORMATS: { name: string; textOf: (part: Extract<Part, { kind: 'table' }>) => string }[] = [

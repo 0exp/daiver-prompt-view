@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { COPIED_GLYPH, COPIED_MS, COPY_GLYPH, COPY_RIGHT, commandsOf, isCornerApart, toolText } from '../hooks/features/copy'
-import { csvOf, jiraMessage, jiraOf, tsvOf } from '../hooks/features/formats'
+import { csvOf, gitlabMessage, jiraMessage, jiraOf, tsvOf } from '../hooks/features/formats'
 import { partsOf } from '../hooks/features/table'
 import { start, world } from './world'
 
@@ -389,7 +389,7 @@ test("off the fullscreen terminal a table has no copy button", async ($, on) => 
   await ui.unmount()
 })
 
-test("a reply's corner copies it as Jira's markup too, the prompt's does not", async ($, on) => {
+test("a reply's corner copies it as Jira's and GitLab's markup too, the prompt's does not", async ($, on) => {
   world(on, { clock: false })
   const clock = mock.clock(on)
   const copied: string[] = []
@@ -411,11 +411,17 @@ test("a reply's corner copies it as Jira's markup too, the prompt's does not", a
   await ui.redraw()
   expect((await ui.find({ type: 'Button', key: 'copy-jira' }))?.props.label).toBe(`${COPIED_GLYPH} jira`)
   expect((await ui.find({ type: 'Button', key: 'copy' }))?.props.label).toBe(COPY_GLYPH)
+  expect((await ui.find({ type: 'Button', key: 'copy-gitlab' }))?.props).toMatchObject({ label: `${COPY_GLYPH} gitlab`, plain: true, dimColor: true })
+  await ui.press({ key: 'copy-gitlab' })
+  expect(copied.at(-1)).toBe(gitlabMessage(REPLY.props.text))
+  await ui.redraw()
+  expect((await ui.find({ type: 'Button', key: 'copy-gitlab' }))?.props.label).toBe(`${COPIED_GLYPH} gitlab`)
   await clock.advance(COPIED_MS)
   await ui.unmount()
 
   const prompt = await $.ui.mount({ ...PROMPT, surface: 'terminal', viewport: FULLSCREEN })
   expect(await prompt.find({ type: 'Button', key: 'copy-jira' })).toBeUndefined()
+  expect(await prompt.find({ type: 'Button', key: 'copy-gitlab' })).toBeUndefined()
   await prompt.unmount()
 })
 
@@ -434,11 +440,11 @@ test("a reply's corner stands on a row of its own where the first line reaches i
     await ui.unmount()
   }
 
-  expect(isCornerApart(partsOf('x'.repeat(82)), 100)).toBe(false)
-  expect(isCornerApart(partsOf('x'.repeat(83)), 100)).toBe(true)
+  expect(isCornerApart(partsOf('x'.repeat(72)), 100)).toBe(false)
+  expect(isCornerApart(partsOf('x'.repeat(73)), 100)).toBe(true)
   // the first line alone counts
   expect(isCornerApart(partsOf(`short\n${'x'.repeat(200)}`), 100)).toBe(false)
-  expect(isCornerApart(partsOf(`\`\`\`\n${'x'.repeat(81)}\n\`\`\``), 100)).toBe(true)
+  expect(isCornerApart(partsOf(`\`\`\`\n${'x'.repeat(71)}\n\`\`\``), 100)).toBe(true)
   expect(isCornerApart(partsOf('| a |\n| - |\n| 1 |'), 40)).toBe(true)
 })
 
@@ -459,4 +465,27 @@ test("a whole message as Jira's markup", () => {
     ['See [d](https://x.io) and `a_b`', 'See [d|https://x.io] and {{a_b}}'],
   ]
   for (const [markdown, jira] of cases) expect(jiraMessage(markdown)).toBe(jira)
+})
+
+test("a whole message as GitLab's markdown", () => {
+  const cases: [string, string][] = [
+    // a line break stays one; a blank line, a heading, a list and a rule need none
+    ['a\nb\n\nc', 'a\\\nb\n\nc'],
+    ['## A\ntext\n- x\n- y\n  more\n\n---\nend', '## A\ntext\n- x\n- y\\\n  more\n\n---\nend'],
+    ['a  \nb\\\nc<br>\nd', 'a  \nb\\\nc<br>\nd'],
+    ['> a\n> b\n\nc', '> a\\\n> b\n\nc'],
+    // code stays as written, a list's own fence too
+    ['1. a\n    ```ts\n    x <b> @me\n    y\n    ```\n2. b', '1. a\n    ```ts\n    x <b> @me\n    y\n    ```\n2. b'],
+    ['> ```\n> a\n> b\n> ```', '> ```\n> a\n> b\n> ```'],
+    ['````\n```\na\nb\n````\nc\nd', '````\n```\na\nb\n````\nc\\\nd'],
+    ['```\na\nb', '```\na\nb'],
+    // tables
+    ['t:\n| a | b |\n| - | - |\n| <id> | `<id>` |\nafter\nit', 't:\n| a | b |\n| - | - |\n| \\<id> | `<id>` |\n\nafter\\\nit'],
+    // tags and mentions
+    ['<id> `<id>` \\<id> <https://x.io> a < b <kbd>k</kbd>', '\\<id> `<id>` \\<id> <https://x.io> a < b <kbd>k</kbd>'],
+    ['@all `@all` a@b.io [d](https://x.io/ @y) https://x.io/@z (@w)', '\\@all `@all` a@b.io [d](https://x.io/ @y) https://x.io/@z (\\@w)'],
+    ['See #12 and !34, **b** ~~s~~\n- [ ] t', 'See #12 and !34, **b** ~~s~~\n- [ ] t'],
+    ['[x]: https://x.io\n[y]: https://y.io', '[x]: https://x.io\n[y]: https://y.io'],
+  ]
+  for (const [markdown, gitlab] of cases) expect(gitlabMessage(markdown)).toBe(gitlab)
 })
