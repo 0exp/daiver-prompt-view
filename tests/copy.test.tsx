@@ -94,10 +94,10 @@ test("a framed message's corner copies its text, with a ✓ for a moment", async
 
   await $.session.start(start)
 
-  for (const row of [PROMPT, REPLY] as const) {
+  for (const [row, label] of [[PROMPT, ''], [REPLY, ' plain']] as const) {
     const ui = await $.ui.mount({ ...row, surface: 'terminal', viewport: FULLSCREEN })
     const button = await ui.find({ type: 'Button', key: 'copy' })
-    expect(button?.props).toMatchObject({ label: COPY_GLYPH, plain: true, dimColor: true })
+    expect(button?.props).toMatchObject({ label: `${COPY_GLYPH}${label}`, plain: true, dimColor: true })
     // at the frame's top right, a column in from the border
     expect((await ui.find({ type: 'Box' }))?.children.at(-1)).toMatchObject({ props: { position: 'absolute', top: 0, right: COPY_RIGHT } })
 
@@ -105,10 +105,10 @@ test("a framed message's corner copies its text, with a ✓ for a moment", async
     expect(copied.at(-1)).toBe(row.props.text)
     // the state the test world holds draws nothing again by itself: draw it as the write would
     await ui.redraw()
-    expect((await ui.find({ type: 'Button', key: 'copy' }))?.props.label).toBe(COPIED_GLYPH)
+    expect((await ui.find({ type: 'Button', key: 'copy' }))?.props.label).toBe(`${COPIED_GLYPH}${label}`)
     await clock.advance(COPIED_MS)
     await ui.redraw()
-    expect((await ui.find({ type: 'Button', key: 'copy' }))?.props.label).toBe(COPY_GLYPH)
+    expect((await ui.find({ type: 'Button', key: 'copy' }))?.props.label).toBe(`${COPY_GLYPH}${label}`)
     await ui.unmount()
   }
 })
@@ -410,7 +410,7 @@ test("a reply's corner copies it as Jira's and GitLab's markup too, the prompt's
   expect(copied).toEqual(['Done.\n\n||a||b||\n|1|2|'])
   await ui.redraw()
   expect((await ui.find({ type: 'Button', key: 'copy-jira' }))?.props.label).toBe(`${COPIED_GLYPH} jira`)
-  expect((await ui.find({ type: 'Button', key: 'copy' }))?.props.label).toBe(COPY_GLYPH)
+  expect((await ui.find({ type: 'Button', key: 'copy' }))?.props.label).toBe(`${COPY_GLYPH} plain`)
   expect((await ui.find({ type: 'Button', key: 'copy-gitlab' }))?.props).toMatchObject({ label: `${COPY_GLYPH} gitlab`, plain: true, dimColor: true })
   await ui.press({ key: 'copy-gitlab' })
   expect(copied.at(-1)).toBe(gitlabMessage(REPLY.props.text))
@@ -440,11 +440,11 @@ test("a reply's corner stands on a row of its own where the first line reaches i
     await ui.unmount()
   }
 
-  expect(isCornerApart(partsOf('x'.repeat(72)), 100)).toBe(false)
-  expect(isCornerApart(partsOf('x'.repeat(73)), 100)).toBe(true)
+  expect(isCornerApart(partsOf('x'.repeat(66)), 100)).toBe(false)
+  expect(isCornerApart(partsOf('x'.repeat(67)), 100)).toBe(true)
   // the first line alone counts
   expect(isCornerApart(partsOf(`short\n${'x'.repeat(200)}`), 100)).toBe(false)
-  expect(isCornerApart(partsOf(`\`\`\`\n${'x'.repeat(71)}\n\`\`\``), 100)).toBe(true)
+  expect(isCornerApart(partsOf(`\`\`\`\n${'x'.repeat(65)}\n\`\`\``), 100)).toBe(true)
   expect(isCornerApart(partsOf('| a |\n| - |\n| 1 |'), 40)).toBe(true)
 })
 

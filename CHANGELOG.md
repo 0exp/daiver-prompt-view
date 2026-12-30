@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.81.1] - 2026-12-30
+
+### Changed
+
+- The main copy button of Claude's replies has a label too, `⧉ plain`, like `⧉ jira` and `⧉ gitlab` beside it; it still copies the message as written.
+
 ## [1.81.0] - 2026-12-25
 
 ### Added

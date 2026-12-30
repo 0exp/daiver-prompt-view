@@ -271,7 +271,7 @@ export function gitlabMessage(text: string) {
   return out.join('\n')
 }
 
-// a reply's own buttons, before the `⧉` every frame has
+// a reply's own buttons, before `⧉ plain`, the text as written
 export const MESSAGE_FORMATS: { name: string; textOf: (text: string) => string }[] = [
   { name: 'jira', textOf: jiraMessage },
   { name: 'gitlab', textOf: gitlabMessage },

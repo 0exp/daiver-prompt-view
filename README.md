@@ -236,7 +236,7 @@ its markdown as written, with nothing of the frame:
 | Frame | A click on `⧉` copies |
 | --- | --- |
 | Your prompt | the prompt as you typed it |
-| A block of Claude's reply | that block's text, its markdown (`**bold**`, tables, fences) as written; `⧉ jira` and `⧉ gitlab` beside it copy the block as Jira's markup and as GitLab's markdown |
+| A block of Claude's reply | labelled `⧉ plain` there: that block's text, its markdown (`**bold**`, tables, fences) as written; `⧉ jira` and `⧉ gitlab` beside it copy the block as Jira's markup and as GitLab's markdown |
 | A Bash call | `$ <command>`, the whole command, then a blank line and its output (stdout, then stderr) once it ended |
 | Any other tool call | the call as the history pane names it (`Read(/a/b.ts)`), then a blank line and its result (text as it is, else JSON) |
 | A slash command's output | the text the command printed |
@@ -244,7 +244,8 @@ its markdown as written, with nothing of the frame:
 For a moment after the click the corner shows `✓`. On the main screen, which
 takes no clicks, and with the frames hidden there is no button.
 
-Claude's replies have two more buttons there, `⧉ jira  ⧉ gitlab  ⧉`. A click on `⧉ jira`
+Claude's replies have two more buttons there, `⧉ jira  ⧉ gitlab  ⧉ plain`.
+`⧉ plain` copies the block as written. A click on `⧉ jira`
 copies the same block as Jira's wiki markup, for a description or a comment in
 Jira's text mode. Where the reply's first line is long enough to reach the
 buttons, they stand on a row of their own above it.
@@ -293,7 +294,7 @@ npm test
 | Click | Copied |
 | --- | --- |
 | `⧉` beside the code block | `npm install`<br>`npm test` |
-| `⧉` in the reply's corner | the whole reply, fence included |
+| `⧉ plain` in the reply's corner | the whole reply, fence included |
 
 A console example copies as commands ready to run. In a shell's block (`sh`,
 `bash`, `zsh`, `fish`, `shell`, `console`, `terminal`, `shell-session`, or a

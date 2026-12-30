@@ -4,8 +4,8 @@
 // A tool call copies as the call and its result (`toolText`). It stands one
 // column in from the border (`COPY_RIGHT`), not pressed against it: offsets
 // of -1 put it outside the frame, where nothing showed on screen.
-// A reply's corner has two more before it, `⧉ jira` and `⧉ gitlab`: the whole
-// block as Jira's markup and as GitLab's markdown (`replyCorner`).
+// A reply's corner labels it `⧉ plain` and has two more before it, `⧉ jira` and
+// `⧉ gitlab`: the whole block as Jira's markup and as GitLab's markdown (`replyCorner`).
 // A code fence in a reply has a `⧉` of its own, at its left, that copies the
 // fence's lines alone (`partButtons`); a shell session's, its commands alone
 // (`commandsOf`). A markdown table has a row of them over it, copying the whole
@@ -68,13 +68,16 @@ export async function copyCorner($: EngineInterface, e: RenderInput<'UserMessage
   return copyButton($, e, () => Promise.resolve(text), e.requestId, 'copy')
 }
 
-// a reply's corner: a button per `MESSAGE_FORMATS` entry and, at their right, the `⧉` every frame has
+// the label of the reply's button that copies the text as written
+const PLAIN = { name: 'plain' }
+
+// a reply's corner: a button per `MESSAGE_FORMATS` entry and, at their right, the one every frame has, labelled `plain`
 export async function replyCorner($: EngineInterface, e: RenderInput<'AssistantMessage'>) {
   const { text } = e.props
   if (text.trim() === '') return null
   const others = await Promise.all(MESSAGE_FORMATS.map(({ name, textOf }) =>
     copyButton($, e, () => Promise.resolve(textOf(text)), `${e.requestId}:${name}`, `copy-${name}`, { isInline: true, label: name })))
-  const own = await copyButton($, e, () => Promise.resolve(text), e.requestId, 'copy', { isInline: true })
+  const own = await copyButton($, e, () => Promise.resolve(text), e.requestId, 'copy', { isInline: true, label: PLAIN.name })
   if (own === null || others.some(one => one === null)) return null
   const { Box } = $.ui.resolve(e)
 
@@ -88,8 +91,8 @@ export async function replyCorner($: EngineInterface, e: RenderInput<'AssistantM
 
 // a row of labelled buttons, two columns between them
 const rowOf = (formats: { name: string }[]) => formats.map(format => `${COPY_GLYPH} ${format.name}`).join('  ')
-// what the reply's corner takes of a row: `⧉ jira  ⧉ gitlab  ⧉` and a gap before it
-const CORNER_COLUMNS = widthOf(`  ${rowOf(MESSAGE_FORMATS)}  ${COPY_GLYPH}`)
+// what the reply's corner takes of a row: `⧉ jira  ⧉ gitlab  ⧉ plain` and a gap before it
+const CORNER_COLUMNS = widthOf(`  ${rowOf([...MESSAGE_FORMATS, PLAIN])}`)
 // what else a row of the frame holds: two borders, two of padding, the bullet's two
 const FRAME_COLUMNS = 6
 
